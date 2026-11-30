@@ -101,6 +101,17 @@ Logik in `js/dog.js`, Oberfläche in `js/dog-ui.js`, 110 Karten.
 - Runden mit 6, 5, 4, 3, 2 Karten. Wer nicht ziehen kann, scheidet für die Runde aus.
 - „↶ Zurück“ nimmt den eigenen letzten Schritt zurück (bis der Nächste spielt).
 
+## Tiefstapler (verdeckte Karten, niedrige Summe)
+
+52 Karten (0–13, die 0 und 13 je 2×, alle anderen 4×), 7/8 = PEEK, 9/10 = SPY, 11/12 = SWAP
+(`decks/tiefstapler/`, Logik in `js/cabo.js`, Oberfläche in `js/cabo-ui.js`). Bewusst ohne Regel-Engine – wie am echten Tisch:
+
+- Jeder hat 4 verdeckte Karten. Antippen → anschauen (nur du siehst sie, die anderen sehen 👀), tauschen, aufdecken, ablegen.
+- Nachziehstapel antippen = ziehen (nur du siehst die Karte). Ablage antippen = oberste nehmen bzw. gezogene ablegen.
+- Ziehen per Finger/Maus: gezogene Karte auf eigene Karte = tauschen, Karte auf Karte = tauschen (SWAP), Karte auf Ablage = ablegen.
+- „Mehrere gleiche tauschen“, Strafkarte, „Stopp!“, „Alle aufdecken & zählen“ (Summen + Punkte: Rufer 0 wenn niedrigste, sonst +10; genau 100 → 50).
+- „↶ Zurück“ nimmt die letzte Aktion zurück.
+
 ## Neues Spiel (Deck) hinzufügen
 
 1. Ordner anlegen: `decks/<name>/` (z. B. `decks/phase10/`)

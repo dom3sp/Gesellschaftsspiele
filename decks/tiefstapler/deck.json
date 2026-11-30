@@ -1,0 +1,10 @@
+{
+  "type": "cabo",
+  "name": "Tiefstapler",
+  "description": "4 verdeckte Karten, möglichst niedrige Summe – anschauen (PEEK), spionieren (SPY) und tauschen (SWAP).",
+  "tagline": "52 Karten · 0 bis 13",
+  "minPlayers": 2,
+  "maxPlayers": 6,
+  "aspect": 0.7,
+  "cover": "cover.svg"
+}
