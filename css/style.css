@@ -1021,3 +1021,17 @@ body.pdragging .pmeld.fits { border-color: var(--accent); background: rgba(255, 
   .cme .ccard { --cw: 74px; }
   .ccenter { gap: 14px; padding: 10px; }
 }
+
+/* Tiefstapler: Tausch-Animation */
+.ccard.cswapfly { z-index: 900; box-shadow: 0 0 0 3px var(--accent), 0 18px 34px rgba(0, 0, 0, 0.55); }
+.cslot.cswapped .ccard { animation: cswapglow 1.5s ease-out; }
+.cslot.cswapped::after {
+  content: "🔄"; position: absolute; top: -12px; left: -10px; font-size: 1.1rem;
+  animation: cswapbadge 1.5s ease-out forwards; pointer-events: none;
+}
+@keyframes cswapglow {
+  0% { box-shadow: 0 0 0 0 rgba(255, 212, 59, 0.9), 0 4px 10px rgba(0, 0, 0, 0.4); transform: scale(1.08); }
+  40% { box-shadow: 0 0 0 6px rgba(255, 212, 59, 0.7), 0 4px 10px rgba(0, 0, 0, 0.4); transform: scale(1.04); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 212, 59, 0), 0 4px 10px rgba(0, 0, 0, 0.4); transform: scale(1); }
+}
+@keyframes cswapbadge { 0%, 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.6); } }

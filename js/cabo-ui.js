@@ -14,6 +14,52 @@ let peekTimer = null;
 export function onCaboEvent(ev) {
   if (ev.kind === 'cplay') flash('#cdiscard');
   if (ev.kind === 'cdraw') flash(ev.from === 'deck' ? '#cdeck' : '#cdiscard');
+  // Der neue Zustand kommt direkt nach dem Ereignis – kurz warten, bis er gezeichnet ist
+  if (ev.kind === 'cswap') setTimeout(() => animateSwap(ev), 40);
+  if (ev.kind === 'creplace') setTimeout(() => pulse(`[data-slot="${ev.by}:${ev.idx}"]`), 40);
+}
+
+// Tausch sichtbar machen: beide Karten fliegen über Kreuz an ihren neuen Platz und leuchten kurz auf
+function animateSwap(ev) {
+  const slotA = q(`[data-slot="${ev.a.owner}:${ev.a.idx}"]`);
+  const slotB = q(`[data-slot="${ev.b.owner}:${ev.b.idx}"]`);
+  if (!slotA || !slotB || document.hidden) return;
+  const cardA = slotA.querySelector('.ccard'), cardB = slotB.querySelector('.ccard');
+  const ra = cardA.getBoundingClientRect(), rb = cardB.getBoundingClientRect();
+  const fly = (card, from, to) => {
+    const gh = card.cloneNode(true);
+    gh.classList.add('cghost', 'cswapfly');
+    gh.style.width = `${to.width}px`;
+    gh.style.height = `${to.height}px`;
+    gh.style.transformOrigin = '50% 50%';
+    // Mitte auf Mitte, damit Größenwechsel (kleine ↔ große Karten) und Drehung sauber aussehen
+    const at = (r) => `translate(${r.left + r.width / 2 - to.width / 2}px, ${r.top + r.height / 2 - to.height / 2}px)`;
+    gh.style.transform = `${at(from)} scale(${from.width / to.width})`;
+    document.body.appendChild(gh);
+    void gh.offsetWidth;
+    gh.style.transition = 'transform 650ms cubic-bezier(.45,.05,.3,1)';
+    gh.style.transform = `${at(to)} scale(1) rotate(360deg)`;
+    setTimeout(() => gh.remove(), 700);
+  };
+  // Karte, die jetzt bei A liegt, kam von B – und umgekehrt
+  fly(cardA, rb, ra);
+  fly(cardB, ra, rb);
+  cardA.style.visibility = 'hidden';
+  cardB.style.visibility = 'hidden';
+  setTimeout(() => {
+    cardA.style.visibility = '';
+    cardB.style.visibility = '';
+    pulse(`[data-slot="${ev.a.owner}:${ev.a.idx}"]`);
+    pulse(`[data-slot="${ev.b.owner}:${ev.b.idx}"]`);
+  }, 660);
+}
+function pulse(selector) {
+  const el = q(selector);
+  if (!el) return;
+  el.classList.remove('cswapped');
+  void el.offsetWidth;
+  el.classList.add('cswapped');
+  setTimeout(() => el.classList.remove('cswapped'), 1600);
 }
 function flash(sel0) {
   const el = q(sel0);

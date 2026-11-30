@@ -237,6 +237,7 @@ function applyInner(s, deck, pid, a) {
       const same = vals.every((x) => x === vals[0]);
       log(s, `${N} tauscht ${refs.length > 1 ? `${refs.length} Karten` : `Karte ${refs[0].idx + 1}`} gegen die gezogene und legt ${vals.join(' + ')} ab${refs.length > 1 && !same ? ' – die passen nicht zusammen! (Zurück + Strafkarte)' : ''}`);
       s.lastEvents.push({ kind: 'cplay', by: pid, v: vals[vals.length - 1] });
+      s.lastEvents.push({ kind: 'creplace', by: pid, idx: refs[0].idx });
       if (s.turn === pid) nextTurn(s, pid);
       break;
     }
@@ -288,6 +289,7 @@ function applyInner(s, deck, pid, a) {
       clearPeeks(s, x.owner.id, x.idx);
       clearPeeks(s, y.owner.id, y.idx);
       log(s, `🔄 ${N} tauscht ${where(x)} mit ${where(y)}`);
+      s.lastEvents.push({ kind: 'cswap', by: pid, a: { owner: x.owner.id, idx: x.idx }, b: { owner: y.owner.id, idx: y.idx } });
       break;
     }
 
