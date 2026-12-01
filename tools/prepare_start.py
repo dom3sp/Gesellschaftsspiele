@@ -20,7 +20,7 @@ SIZE = 1800  # Kantenlänge des Quadrats auf der Website
 PAD = 12     # Rand um die Steine (in Original-Pixeln)
 # Die Steine werden automatisch mittig auf die freie grüne Tischfläche gesetzt.
 # Feinkorrektur in Original-Pixeln (+x = rechts, +y = runter), falls gewünscht:
-NUDGE_X, NUDGE_Y = 0, 0
+NUDGE_X, NUDGE_Y = 35, -80
 TABLE_SAMPLE = (1491, 1553)  # ein Punkt mitten auf der grünen Tischfläche
 TOLERANCE = 14
 
