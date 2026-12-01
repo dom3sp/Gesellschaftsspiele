@@ -18,6 +18,28 @@ SRC = ROOT / "quellbilder" / "startbildschirm"
 OUT = ROOT / "assets" / "start"
 SIZE = 1800  # Kantenlänge des Quadrats auf der Website
 PAD = 12     # Rand um die Steine (in Original-Pixeln)
+# Die Steine werden automatisch mittig auf die freie grüne Tischfläche gesetzt.
+# Feinkorrektur in Original-Pixeln (+x = rechts, +y = runter), falls gewünscht:
+NUDGE_X, NUDGE_Y = 0, 0
+TABLE_SAMPLE = (1491, 1553)  # ein Punkt mitten auf der grünen Tischfläche
+TOLERANCE = 14
+
+
+def table_center(img):
+    """Mitte (Begrenzungsrahmen) der sichtbaren grünen Tischfläche."""
+    n = img.size[0]
+    ref = img.getpixel(TABLE_SAMPLE)
+    small = img.resize((600, 600))
+    px = small.load()
+    xs, ys = [], []
+    for y in range(600):
+        for x in range(600):
+            r, g, b = px[x, y]
+            if abs(r - ref[0]) < TOLERANCE and abs(g - ref[1]) < TOLERANCE and abs(b - ref[2]) < TOLERANCE:
+                xs.append(x)
+                ys.append(y)
+    k = n / 600
+    return (min(xs) + max(xs)) / 2 * k, (min(ys) + max(ys)) / 2 * k
 
 
 def convex_hull(points):
@@ -70,10 +92,16 @@ def main():
     hull = convex_hull(pts)
     poly = ", ".join(f"{x / w * 100:.1f}% {y / h * 100:.1f}%" for x, y in hull)
 
+    # Steine verschieben: Mitte der Steine → Mitte der Tischfläche
+    cx, cy = table_center(tisch)
+    left = cx - (x1 - x0) / 2 + NUDGE_X
+    top = cy - (y1 - y0) / 2 + NUDGE_Y
+    print(f"Steine von ({x0}, {y0}) nach ({left:.0f}, {top:.0f}) verschoben (Tischmitte {cx:.0f}, {cy:.0f})")
+
     layout = {
         "background": bg,
-        "left": round(x0 / n * 100, 3),
-        "top": round(y0 / n * 100, 3),
+        "left": round(left / n * 100, 3),
+        "top": round(top / n * 100, 3),
         "width": round((x1 - x0) / n * 100, 3),
         "height": round((y1 - y0) / n * 100, 3),
         "clip": f"polygon({poly})",
