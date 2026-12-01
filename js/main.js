@@ -132,44 +132,30 @@ async function showHome(message) {
   const canResume = saved && Date.now() - saved.at < SAVE_MAX_AGE && decks.some((d) => d.id === saved.deckId);
 
   $app.innerHTML = `
-  <main class="home">
-    <header class="hero">
-      <div class="logo" aria-hidden="true"><span></span><span></span><span></span></div>
-      <h1>Kartentisch</h1>
-      <p class="sub">Kartenspiele zusammen spielen – wie am echten Tisch.</p>
+  <main class="home wide">
+    <header class="home-top">
+      <div class="join-bar">
+        <label for="code" class="join-label">Raum beitreten</label>
+        <input id="code" class="input code-input" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(pre)}">
+        <button id="join" class="btn primary">Beitreten</button>
+      </div>
+      ${canResume ? `
+      <div class="resume-bar">
+        <span>Dein Raum <b class="code-tag">${esc(saved.code)}</b> wartet noch.</span>
+        <button id="resume" class="btn small">Fortsetzen</button>
+        <button id="forget" class="btn small ghost">Verwerfen</button>
+      </div>` : ''}
     </header>
     ${message ? `<div class="notice">${esc(message)}</div>` : ''}
-    <section class="panel">
-      <h2>Raum beitreten</h2>
-      <p class="muted">Gib den Code ein, den du bekommen hast.</p>
-      <div class="row">
-        <input id="code" class="input code-input" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(pre)}">
-        <button id="join" class="btn primary">Weiter</button>
-      </div>
-    </section>
-    <section class="panel">
-      <h2>Neuen Raum erstellen</h2>
-      <p class="muted">Wähle ein Spiel – du bekommst einen Code für deine Mitspieler.</p>
-      <div class="decks">
-        ${decks.map((d) => `
-          <button class="deck-tile${hasVariants(d) ? ' dice-tile' : ''}" data-deck="${esc(d.id)}">
-            <img src="${esc(d.base + (d.cover || d.back))}" alt="">
-            <span class="deck-text">
-              <b>${esc(d.name)}</b>
-              <span>${esc(d.description || '')}</span>
-              <small>${d.minPlayers}–${d.maxPlayers} Spieler · ${hasVariants(d)
-                ? Object.values(engine(d).VARIANTS).map((v) => v.name).join(' oder ')
-                : d.cards ? `${d.cards.reduce((n, c) => n + (c.count || 1), 0)} Karten` : esc(d.tagline || 'Brettspiel')}</small>
-            </span>
-          </button>`).join('') || '<p class="muted">Keine Decks gefunden.</p>'}
-      </div>
-    </section>
-    ${canResume ? `
-    <section class="panel">
-      <h2>Letzten Raum fortsetzen</h2>
-      <p class="muted">Du hattest Raum <b>${esc(saved.code)}</b> erstellt. Deine Mitspieler werden automatisch wieder verbunden.</p>
-      <div class="row"><button id="resume" class="btn">Raum ${esc(saved.code)} fortsetzen</button><button id="forget" class="btn ghost">Verwerfen</button></div>
-    </section>` : ''}
+    <p class="grid-hint">… oder ein Spiel wählen und einen neuen Raum erstellen:</p>
+    <div class="game-grid">
+      ${decks.map((d) => `
+        <button class="game-tile${d.tile ? ' has-art' : ''}" data-deck="${esc(d.id)}" aria-label="${esc(d.name)}">
+          ${d.tile ? `<img class="tile-art" src="${esc(d.base + d.tile)}" alt="">` : ''}
+          <span class="tile-title">${esc(d.name)}</span>
+          <span class="tile-meta">${d.minPlayers}–${d.maxPlayers} Spieler</span>
+        </button>`).join('') || '<p class="muted">Keine Spiele gefunden.</p>'}
+    </div>
   </main>`;
 
   const codeInp = q('#code');

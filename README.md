@@ -151,7 +151,8 @@ Logik in `js/dog.js`, Oberfläche in `js/dog-ui.js`, 110 Karten.
 | `deal` | Vorschlag beim Austeilen |
 | `shouts` | Ruf-Knöpfe, die bei allen groß eingeblendet werden |
 | `count` | Wie oft es diese Karte im Deck gibt |
-| `cover` | (optional) Bild für die Spielauswahl, sonst die Rückseite |
+| `cover` | (optional) Vorschaubild, sonst die Rückseite |
+| `tile` | (optional) Eigenes quadratisches Bild für die Kachel in der Spielauswahl, z. B. `"tile": "kachel.png"` (Datei in den Deck-Ordner legen). Ohne Bild steht dort der Spielname. |
 
 4. Den Ordnernamen in `decks/index.json` eintragen: `["uno", "phase10"]`
 5. Website neu veröffentlichen – fertig.
