@@ -1,3 +1,5 @@
 # Lokale Einstellungen von Claude Code – nicht veröffentlichen
 .claude/
 __pycache__/
+# Original-Zeichnungen in voller Größe (die Website nutzt verkleinerte Kopien in assets/)
+quellbilder/

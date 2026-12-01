@@ -84,6 +84,42 @@ async function copyLink() {
 }
 
 // ======================================================================
+// Gemalter Startbildschirm – nur beim normalen Öffnen der Seite
+// (Bilder & Position kommen aus tools/prepare_start.py)
+// ======================================================================
+async function showSplash() {
+  let L;
+  try { L = await (await fetch('assets/start/layout.json')).json(); } catch { return showHome(); }
+  $app.innerHTML = `
+  <main class="splash" style="--splash-bg:${esc(L.background)}">
+    <div class="splash-art">
+      <img class="splash-bg" src="assets/start/tisch.jpg" alt="Drei Katzen sitzen an einem Spieltisch">
+      <div class="splash-start" style="left:${L.left}%;top:${L.top}%;width:${L.width}%;height:${L.height}%">
+        <button id="splashStart" class="splash-hit" aria-label="Start" style="clip-path:${esc(L.clip)}"></button>
+        <img class="splash-stones" src="assets/start/start.png" alt="" draggable="false">
+      </div>
+    </div>
+  </main>`;
+  const splash = q('.splash');
+  const btn = q('#splashStart');
+  // Erst zeigen, wenn Tisch und Steine geladen sind (sonst schweben die Steine kurz allein).
+  Promise.all([...splash.querySelectorAll('img')].map((img) => img.decode().catch(() => {})))
+    .then(() => splash.classList.add('ready'));
+  let going = false;
+  const onKey = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+  const go = () => {
+    if (going) return;
+    going = true;
+    window.removeEventListener('keydown', onKey);
+    splash.classList.add('pressed');
+    setTimeout(() => splash.classList.add('leave'), 220);
+    setTimeout(() => showHome(), 600);
+  };
+  btn.onclick = go;
+  window.addEventListener('keydown', onKey);
+}
+
+// ======================================================================
 // Startseite
 // ======================================================================
 async function showHome(message) {
@@ -857,5 +893,7 @@ initCaboUI({ ui, act, copyLink, leave, openRename });
 
 // Nach Neuladen automatisch wieder in den Raum (gleicher Platz, gleiche Karten).
 const active = store.get('kt-active', 'session');
-if (active && active.code === normalizeCode(new URLSearchParams(location.search).get('r'))) startClient(active.code, active.name);
-else showHome();
+const linkCode = normalizeCode(new URLSearchParams(location.search).get('r'));
+if (active && active.code === linkCode) startClient(active.code, active.name);
+else if (linkCode.length === 4) showHome(); // Einladungslink → direkt zur Namenseingabe
+else showSplash();

@@ -1035,3 +1035,56 @@ body.pdragging .pmeld.fits { border-color: var(--accent); background: rgba(255, 
   100% { box-shadow: 0 0 0 0 rgba(255, 212, 59, 0), 0 4px 10px rgba(0, 0, 0, 0.4); transform: scale(1); }
 }
 @keyframes cswapbadge { 0%, 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.6); } }
+
+/* ---------- Gemalter Startbildschirm ---------- */
+.splash {
+  position: fixed; inset: 0; z-index: 10;
+  display: grid; place-items: center;
+  background: var(--splash-bg, #2e492a);
+  transition: opacity 0.38s ease;
+}
+.splash-art {
+  position: relative; width: min(100vw, 100dvh); aspect-ratio: 1;
+  opacity: 0; transform: scale(0.985); transition: opacity 0.5s ease, transform 0.6s ease;
+}
+.splash.ready .splash-art { opacity: 1; transform: none; }
+.splash-bg { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
+.splash-start { position: absolute; pointer-events: none; }
+.splash-hit {
+  position: absolute; inset: 0; z-index: 2; pointer-events: auto;
+  appearance: none; border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; outline: none;
+}
+.splash-stones {
+  position: relative; z-index: 1; display: block; width: 100%; height: 100%;
+  pointer-events: none; user-select: none;
+  transform-origin: 50% 60%;
+  filter: drop-shadow(0 0 0 transparent);
+  transition: transform 0.22s cubic-bezier(.3, 1.6, .5, 1), filter 0.22s ease;
+  animation: stones-bob 3.2s ease-in-out 1.2s infinite;
+}
+/* Leichtes Wippen, damit man sieht: hier kann man drücken */
+@keyframes stones-bob {
+  0%, 70%, 100% { transform: translateY(0); }
+  80% { transform: translateY(-3%); }
+  90% { transform: translateY(0.5%); }
+}
+.splash-hit:hover + .splash-stones,
+.splash-hit:focus-visible + .splash-stones {
+  animation: none;
+  transform: translateY(-4%) scale(1.04);
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35)) brightness(1.06);
+}
+.splash-hit:focus-visible + .splash-stones { filter: drop-shadow(0 0 6px #ffd43b) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35)); }
+.splash-hit:active + .splash-stones { transform: translateY(1%) scale(0.97); filter: none; transition-duration: 0.08s; }
+.splash.pressed .splash-stones { animation: stones-go 0.3s ease forwards; }
+@keyframes stones-go {
+  0% { transform: translateY(1%) scale(0.97); }
+  60% { transform: translateY(-7%) scale(1.08); }
+  100% { transform: translateY(-5%) scale(1.05); }
+}
+.splash.leave { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .splash-stones { animation: none; }
+  .splash-art { transition: opacity 0.3s ease; transform: none; }
+}
