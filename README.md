@@ -153,6 +153,7 @@ Logik in `js/dog.js`, Oberfläche in `js/dog-ui.js`, 110 Karten.
 | `count` | Wie oft es diese Karte im Deck gibt |
 | `cover` | (optional) Vorschaubild, sonst die Rückseite |
 | `tile` | (optional) Eigenes quadratisches Bild für die Kachel in der Spielauswahl, z. B. `"tile": "kachel.png"` (Datei in den Deck-Ordner legen). Ohne Bild steht dort der Spielname. |
+| `link` | (optional) Spiel liegt auf einer fremden Website: die Kachel öffnet nur diesen Link in einem neuen Tab (z. B. `decks/codenames/`). Dann braucht die deck.json nur `name`, `link`, `minPlayers`, `maxPlayers`. |
 
 4. Den Ordnernamen in `decks/index.json` eintragen: `["uno", "phase10"]`
 5. Website neu veröffentlichen – fertig.

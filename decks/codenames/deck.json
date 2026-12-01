@@ -1,0 +1,7 @@
+{
+  "name": "Codenames",
+  "description": "Wortratespiel in zwei Teams – wird auf der offiziellen Website gespielt.",
+  "link": "https://codenames.game/",
+  "minPlayers": 2,
+  "maxPlayers": 8
+}

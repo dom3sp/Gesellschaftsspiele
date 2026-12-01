@@ -149,12 +149,18 @@ async function showHome(message) {
     ${message ? `<div class="notice">${esc(message)}</div>` : ''}
     <p class="grid-hint">… oder ein Spiel wählen und einen neuen Raum erstellen:</p>
     <div class="game-grid">
-      ${decks.map((d) => `
-        <button class="game-tile${d.tile ? ' has-art' : ''}" data-deck="${esc(d.id)}" aria-label="${esc(d.name)}">
+      ${decks.map((d) => {
+        // "link" in deck.json = Spiel liegt auf einer fremden Website → Kachel öffnet sie in neuem Tab.
+        const inner = `
           ${d.tile ? `<img class="tile-art" src="${esc(d.base + d.tile)}" alt="">` : ''}
           <span class="tile-title">${esc(d.name)}</span>
           <span class="tile-meta">${d.minPlayers}–${d.maxPlayers} Spieler</span>
-        </button>`).join('') || '<p class="muted">Keine Spiele gefunden.</p>'}
+          ${d.link ? '<span class="tile-meta tile-ext">↗ externe Website</span>' : ''}`;
+        const cls = `game-tile${d.tile ? ' has-art' : ''}`;
+        return d.link
+          ? `<a class="${cls}" href="${esc(d.link)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(d.name)} (öffnet externe Website)">${inner}</a>`
+          : `<button class="${cls}" data-deck="${esc(d.id)}" aria-label="${esc(d.name)}">${inner}</button>`;
+      }).join('') || '<p class="muted">Keine Spiele gefunden.</p>'}
     </div>
   </main>`;
 
