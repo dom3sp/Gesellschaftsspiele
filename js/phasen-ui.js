@@ -1,9 +1,9 @@
-// Oberfläche für das Phasen-Brettspiel: Spielbrett mit Steinen, Hand, Auslagen, Aktionen.
+// Oberfläche für „Phase“: Brettspiel (Spielbrett mit Steinen) oder Classic-Kartenspiel (Tisch mit Stapeln).
 import { q, esc, modal, closeModal, listModal, confirmModal, lobbyHtml, toggleLog, applyLog, toast } from './ui.js';
 import { faceInner } from './dice-ui.js';
 import {
-  BOARD, FIELD_TYPES, RAINBOW_CHOICES, GROUP_NAMES, PHASES, RULES, CARD_COLORS, GOAL,
-  groupLabel, buildGroup, fitCard,
+  BOARD, FIELD_TYPES, RAINBOW_CHOICES, GROUP_NAMES, RULES, RULES_KARTEN, CARD_COLORS, GOAL, VARIANTS,
+  groupLabel, buildGroup, fitCard, phasesFor, isBoard,
 } from './phasen.js';
 
 let C = null; // { ui, act, copyLink, leave, openRename }
@@ -20,9 +20,13 @@ let lastKey = '';
 const dice = { until: 0, timer: null };
 const walk = { pid: null, path: [], i: 0, timer: null };
 const rolling = () => performance.now() < dice.until;
+const PHASES_NOW = () => phasesFor(C.ui.view.variant);
+const variantName = (v) => VARIANTS[isBoard(v.variant) ? 'brett' : 'karten'].name;
+const cardName = (c) => (!c ? 'leer' : c.j ? 'Joker' : c.s ? 'Aussetzen' : `${CARD_COLORS[c.c]} ${c.n}`);
 
 export function onPhasenEvent(ev) {
   if (ev.kind === 'roll') dice.until = performance.now() + 800;
+  if (ev.kind === 'phaseRound') setTimeout(() => showRoundSummary(ev), ev.last ? 2600 : 300);
   if (ev.kind === 'move') {
     clearInterval(walk.timer);
     Object.assign(walk, { pid: ev.pid, path: ev.path, i: 0 });
@@ -96,11 +100,17 @@ function cardSvg(x, y, w, h, card, act, label) {
       <rect x="${x + 0.7}" y="${y + h / 2}" width="${w / 2 - 0.7}" height="${h / 2 - 0.7}" fill="#f59f00"/><rect x="${x + w / 2}" y="${y + h / 2}" width="${w / 2 - 0.7}" height="${h / 2 - 0.7}" fill="#2f9e44"/>
       ${label}</g>`;
   }
+  if (card.j || card.s) {
+    return `<g${act ? ` data-act="${act}" class="clickable"` : ''}>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.2" fill="#fff" stroke="${JOKER_HEX}" stroke-width="0.9"/>
+    <text x="${x + w / 2}" y="${y + h / 2 + 2.4}" text-anchor="middle" class="ctext" fill="${JOKER_HEX}">${card.j ? '★' : '!'}</text>${label}</g>`;
+  }
   return `<g${act ? ` data-act="${act}" class="clickable"` : ''}>
     <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.2" fill="#fff" stroke="${COLHEX[card.c]}" stroke-width="0.6"/>
     <text x="${x + w / 2}" y="${y + h / 2 + 2.4}" text-anchor="middle" class="ctext" fill="${COLHEX[card.c]}">${card.n}</text>${label}</g>`;
 }
 const COLHEX = { r: '#e03131', b: '#5c4bd1', y: '#f59f00', g: '#2f9e44' };
+const JOKER_HEX = '#33b5e5';
 
 // Steine, Phasenanzeiger, Stapel aktualisieren (ohne das Brett neu zu bauen)
 function placePieces() {
@@ -163,6 +173,24 @@ function renderBoard() {
   if (turnP && v.step !== 'roll' && v.step !== 'move' && !walk.pid) wrap.querySelector(`.bfield[data-field="${turnP.pos}"]`)?.classList.add('hl');
 }
 
+// Classic: Tisch mit Aufnahme- und Ablagestapel (die Auslagen liegen darunter, siehe renderMelds)
+function renderTable() {
+  const { v, canAct } = info();
+  const drawNow = canAct && v.step === 'draw';
+  const top = v.discardTop;
+  const canTop = drawNow && top && !top.s;
+  q('#ptable').innerHTML = `<div class="ppiles${drawNow ? ' pulse' : ''}">
+    <div class="ppile">
+      ${v.drawCount ? `<button class="pc big back${drawNow ? ' can' : ''}"${drawNow ? ' data-act="takeDraw"' : ''} aria-label="Aufnahmestapel"><span class="pbackmark">PHASE</span></button>` : '<div class="pc big pslot">leer</div>'}
+      <small>Aufnahmestapel · ${v.drawCount}</small>
+    </div>
+    <div class="ppile pdiscard dropzone${canDiscard() ? ' can' : ''}" data-drop="discard">
+      ${top ? cardHtml(top, { tag: 'button', attr: `${canTop ? ' data-act="takeDiscard"' : ''} aria-label="Ablage: ${esc(cardName(top))}"`, big: true, can: canTop }) : '<div class="pc big pslot">leer</div>'}
+      <small>Ablage · ${v.discardCount}</small>
+    </div>
+  </div>`;
+}
+
 // ---------- Hilfen ----------
 function info() {
   const v = C.ui.view;
@@ -194,25 +222,32 @@ const handCard = (id) => C.ui.view.hand.find((h) => h.id === id);
 function cardHtml(c, opts = {}) {
   const cls = ['pc'];
   if (c.j) cls.push('joker');
+  else if (c.s) cls.push('skip');
   else cls.push(`pc-${c.c}`);
   if (opts.sel) cls.push('sel');
   if (opts.small) cls.push('small');
   if (opts.dim) cls.push('dim');
+  if (opts.big) cls.push('big');
+  if (opts.can) cls.push('can');
   const inner = c.j
-    ? `<span class="pj">J</span>${opts.showV && c.v ? `<span class="pv">${c.v}</span>` : ''}`
-    : `<span class="pn">${c.n}</span><span class="pcorner">${c.n}</span>`;
+    ? `<span class="pn">★</span><span class="pcorner">★</span>${opts.showV && c.v ? `<span class="pv">${c.v}</span>` : ''}`
+    : c.s ? '<span class="pn">!</span><span class="pcorner">!</span>'
+      : `<span class="pn">${c.n}</span><span class="pcorner">${c.n}</span>`;
   return `<${opts.tag || 'div'} class="${cls.join(' ')}"${opts.attr || ''}>${inner}</${opts.tag || 'div'}>`;
 }
 function sortedHand() {
   const h = [...C.ui.view.hand];
-  const key = (c) => (c.j ? 1000 : sortBy === 'num' ? c.n * 10 + 'rbyg'.indexOf(c.c) : 'rbyg'.indexOf(c.c) * 100 + c.n);
+  const key = (c) => (c.j ? 1000 : c.s ? 1100 : sortBy === 'num' ? c.n * 10 + 'rbyg'.indexOf(c.c) : 'rbyg'.indexOf(c.c) * 100 + c.n);
   return h.sort((a, b) => key(a) - key(b));
 }
 
 // ---------- Aufbau ----------
-function skeleton() {
+function skeleton(boardMode) {
+  const left = boardMode
+    ? '<section class="pleft"><div id="pboardWrap" class="pboard-wrap"></div></section>'
+    : '<section class="pleft ptable-wrap"><div id="ptable" class="ptable"></div><div id="pmelds" class="pmelds"></div></section>';
   return `
-  <div id="game" class="game phasen-game">
+  <div id="game" class="game phasen-game ${boardMode ? 'p-brett' : 'p-karten'}">
     <header class="topbar">
       <button id="codeBtn" class="room-code" title="Einladungslink kopieren">Raum <b></b></button>
       <span id="deckName" class="deck-name"></span>
@@ -225,17 +260,17 @@ function skeleton() {
     <div class="xbody">
       <div class="xmain pmain">
         <div class="pgrid">
-          <section class="pleft"><div id="pboardWrap" class="pboard-wrap"></div></section>
+          ${left}
           <section class="pright">
             <div id="ppanel" class="tray ppanel"></div>
+            <section id="phand" class="phand"></section>
             <div id="pothers" class="pothers"></div>
-            <div id="pmelds" class="pmelds"></div>
+            ${boardMode ? '<div id="pmelds" class="pmelds"></div>' : ''}
           </section>
         </div>
       </div>
       <aside id="log" class="log"><div class="log-head">Verlauf <button class="icon-btn" data-act="log" aria-label="Schließen">✕</button></div><ol id="logList"></ol></aside>
     </div>
-    <section id="phand" class="phand"></section>
     <div id="lobby"></div>
   </div>`;
 }
@@ -244,9 +279,10 @@ export function render() {
   const ui = C.ui;
   const v = ui.view;
   if (!v || !ui.deck) return;
-  let g = q('#game.phasen-game');
+  const boardMode = isBoard(v.variant);
+  let g = q(`#game.phasen-game.${boardMode ? 'p-brett' : 'p-karten'}`);
   if (!g) {
-    document.getElementById('app').innerHTML = skeleton();
+    document.getElementById('app').innerHTML = skeleton(boardMode);
     g = q('#game.phasen-game');
     bind(g);
   }
@@ -261,12 +297,12 @@ export function render() {
 
   applyLog(ui);
   q('#codeBtn b').textContent = ui.code || '';
-  q('#deckName').textContent = `${ui.deck.name} · Spiel ${v.game}${v.durchgang ? ` · Durchgang ${v.durchgang}` : ''}`;
+  q('#deckName').textContent = `${ui.deck.name} ${variantName(v)} · Spiel ${v.game}${v.durchgang ? ` · ${boardMode ? 'Durchgang' : 'Runde'} ${v.durchgang}` : ''}`;
   const undoBtn = q('#undoBtn');
   undoBtn.disabled = !v.undo;
   undoBtn.title = v.undo ? `Zurücknehmen: ${v.undo}` : 'Du hast gerade nichts zum Zurücknehmen';
 
-  renderBoard();
+  if (boardMode) renderBoard(); else renderTable();
   renderPanel();
   renderOthers();
   renderMelds();
@@ -277,7 +313,7 @@ export function render() {
   logList.scrollTop = logList.scrollHeight;
 
   q('#lobby').innerHTML = v.started ? '' : lobbyHtml({
-    title: ui.deck.name, view: v, minPlayers: ui.deck.minPlayers, maxPlayers: ui.deck.maxPlayers,
+    title: `${ui.deck.name} ${variantName(v)}`, view: v, minPlayers: ui.deck.minPlayers, maxPlayers: ui.deck.maxPlayers,
     code: ui.code, isHost: ui.mode === 'host',
   });
   q('#status').hidden = !ui.lost;
@@ -300,6 +336,14 @@ function diceHtml(v) {
 function renderPanel() {
   const { v, meP, turnP, canAct, myTurn, isHost } = info();
   const el = q('#ppanel');
+  if (v.finished && !v.board) {
+    const res = [...v.players].sort((a, b) => (b.phase > 10) - (a.phase > 10) || b.phase - a.phase || a.score - b.score);
+    el.innerHTML = `<div class="results">
+      <div class="trophy-big">🏆</div><h2>Spiel ${v.game} ist vorbei</h2>
+      <ol class="ranking">${res.map((p, i) => `<li class="${i === 0 ? 'win' : ''}" style="--pc:${p.color}"><span class="dot"></span><b>${esc(p.name)}</b><span class="pts">${p.phase > 10 ? 'Phase 10 ✓' : `Phase ${p.phase}`} · ${p.score} Pkt</span></li>`).join('')}</ol>
+      <div class="tray-actions"><button class="btn primary big" data-act="newGame">Neues Spiel</button></div></div>`;
+    return;
+  }
   if (v.finished) {
     const res = [...v.players].sort((a, b) => b.phase - a.phase);
     el.innerHTML = `<div class="results">
@@ -320,7 +364,7 @@ function renderPanel() {
     return;
   }
   if (!turnP) { el.innerHTML = ''; return; }
-  const ph = meP ? PHASES[Math.min(meP.phase, 10)] : null;
+  const ph = meP ? PHASES_NOW()[Math.min(meP.phase, 10)] : null;
   const head = `<div class="turn" style="--pc:${turnP.color}"><span class="dot"></span><b>${myTurn ? 'Du bist dran!' : `${esc(turnP.name)} ist dran`}</b>${v.extra ? '<span class="tag">+ Extra-Zug</span>' : ''}</div>`;
   const myPhase = meP && ph ? `<div class="pmyphase"><span>Deine Phase ${meP.phase}</span><b>${esc(ph.text)}</b>${meP.laid ? '<em>✓ liegt aus</em>' : ''}</div>` : '';
   let body = '';
@@ -328,9 +372,16 @@ function renderPanel() {
 
   if (!canAct) {
     const what = {
-      roll: 'würfelt gleich', move: 'wählt einen Würfel', action: 'führt die Aktion aus', play: 'legt aus oder wirft ab',
+      roll: 'würfelt gleich', move: 'wählt einen Würfel', action: 'führt die Aktion aus', play: 'legt aus oder wirft ab', draw: 'zieht eine Karte',
     }[v.step] || '';
     body = `${diceHtml(v)}<p class="tray-hint">${esc(turnP.name)} ${what} …</p>`;
+  } else if (v.step === 'draw') {
+    const blocked = v.discardTop && v.discardTop.s;
+    body = `<p class="tray-hint">Schritt 1: eine Karte ziehen – woher?</p><div class="tray-actions">
+        <button class="btn primary" data-act="takeDraw"${v.drawCount ? '' : ' disabled'}>Aufnahmestapel (verdeckt)</button>
+        <button class="btn" data-act="takeDiscard"${v.discardTop && !blocked ? '' : ' disabled'}>Ablage: ${esc(cardName(v.discardTop))}</button></div>
+      ${blocked ? '<p class="tray-hint small">Eine Aussetzen-Karte darf man nicht aufnehmen.</p>' : ''}
+      <p class="tray-hint small">Du kannst auch direkt auf einen Stapel auf dem Tisch tippen.</p>`;
   } else if (v.step === 'roll') {
     body = `<div class="tray-actions"><button class="btn primary big" data-act="roll">🎲 Würfeln</button></div><p class="tray-hint">Schritt 1: würfeln und den Stein ziehen.</p>`;
   } else if (v.step === 'move') {
@@ -351,7 +402,7 @@ function renderPanel() {
     if (pd.type === 'take') {
       body += `<p class="tray-hint">Noch ${pd.left} ${pd.left === 1 ? 'Karte' : 'Karten'} nehmen – woher?</p><div class="tray-actions">
         <button class="btn primary" data-act="takeDraw"${v.drawCount ? '' : ' disabled'}>Aufnahmestapel (verdeckt)</button>
-        <button class="btn" data-act="takeDiscard"${v.discardTop ? '' : ' disabled'}>Ablage: ${v.discardTop ? `${CARD_COLORS[v.discardTop.c]} ${v.discardTop.n}` : 'leer'}</button></div>`;
+        <button class="btn" data-act="takeDiscard"${v.discardTop ? '' : ' disabled'}>Ablage: ${esc(cardName(v.discardTop))}</button></div>`;
     } else if (pd.type === 'green') {
       body += `<div class="tray-actions"><button class="btn primary" data-act="green">Ablagestapel durchsuchen</button></div>`;
     } else if (pd.type === 'magenta') {
@@ -371,12 +422,12 @@ function renderPanel() {
     const me = v.players.find((p) => p.id === turnP.id);
     if (lay) body = layPanel(me);
     else {
-      body = `<p class="tray-hint">Schritt 2: Phase auslegen oder anlegen (freiwillig) – Schritt 3: eine Karte abwerfen.</p>
+      body = `<p class="tray-hint">${v.board ? 'Schritt 2' : 'Jetzt'}: Phase auslegen oder anlegen (freiwillig) – ${v.board ? 'Schritt 3' : 'danach'}: eine Karte abwerfen.</p>
       <div class="tray-actions">
         ${!me.laid ? '<button class="btn primary" data-act="layStart">Phase auslegen …</button>' : ''}
         <button class="btn ${me.laid ? 'primary' : ''}" data-act="discard"${sel.size === 1 ? '' : ' disabled'}>${sel.size === 1 ? 'Ausgewählte Karte abwerfen' : 'Zum Abwerfen 1 Karte wählen'}</button>
       </div>
-      <p class="tray-hint small">Oder einfach eine Karte aus der Hand auf den Ablagestapel in der Brettmitte ziehen${me.laid ? ' – bzw. auf eine Auslage, um sie anzulegen' : ''}.</p>
+      <p class="tray-hint small">Oder einfach eine Karte aus der Hand auf den Ablagestapel ${v.board ? 'in der Brettmitte' : 'auf dem Tisch'} ziehen${me.laid ? ' – bzw. auf eine Auslage, um sie anzulegen' : ''}.</p>
       ${me.laid ? '<p class="tray-hint small">Anlegen per Tippen: Karte unten antippen, dann auf eine Auslage tippen.</p>' : ''}`;
     }
   }
@@ -385,7 +436,7 @@ function renderPanel() {
 let orangeDir = 1;
 
 function layPanel(me) {
-  const ph = PHASES[me.phase];
+  const ph = PHASES_NOW()[me.phase];
   const rows = ph.groups.map((g, gi) => {
     const ids = lay.groups[gi];
     const res = ids.length ? buildGroup(g, ids.map(handCard)) : null;
@@ -412,6 +463,8 @@ function renderOthers() {
       <span class="pdot"></span><b>${esc(p.name)}${p.id === v.me ? ' (du)' : ''}</b>
       <span class="pphase">Phase ${Math.min(p.phase, 10)}${p.laid ? ' ✓' : ''}</span>
       <span class="pcount">🂠 ${p.count}</span>
+      ${v.board ? '' : `<span class="pscore" title="Minuspunkte">${p.score} Pkt</span>`}
+      ${p.skip ? '<span class="tag pskiptag">setzt aus</span>' : ''}
       <span class="muted">🏆 ${p.wins}</span>
       ${p.jokers && p.jokers.length ? `<span class="pjokers" title="Joker auf der Hand (Vorderseite)">${p.jokers.map((c) => cardHtml(c, { small: true })).join('')}</span>` : ''}
     </div>`).join('');
@@ -420,11 +473,11 @@ function renderOthers() {
 function renderMelds() {
   const { v, canAct, turnP } = info();
   const el = q('#pmelds');
-  if (!v.melds.length) { el.innerHTML = ''; return; }
+  if (!v.melds.length) { el.innerHTML = v.board ? '' : '<p class="ptable-empty">Hier liegen gleich die ausgelegten Phasen.</p>'; return; }
   const actor = turnP ? v.players.find((p) => p.id === turnP.id) : null;
   const canAppend = canAct && v.step === 'play' && actor && actor.laid && sel.size === 1 && !lay;
   const owners = [...new Set(v.melds.map((m) => m.owner))];
-  el.innerHTML = `<h3 class="ptitle">Ausgelegte Phasen</h3>` + owners.map((oid) => {
+  el.innerHTML = (v.board ? `<h3 class="ptitle">Ausgelegte Phasen</h3>` : '') + owners.map((oid) => {
     const p = v.players.find((x) => x.id === oid);
     const ms = v.melds.filter((m) => m.owner === oid);
     return `<div class="pmeldrow" style="--pc:${p ? p.color : '#999'}"><div class="pmr-name"><span class="pdot"></span>${esc(p ? p.name : 'Weg')}</div>
@@ -484,11 +537,11 @@ function onAct(name) {
       if (sel.size !== 1) return toast('Wähle genau 1 Karte zum Abwerfen.', 'error');
       const id = [...sel][0];
       sel.clear();
-      return C.act({ type: 'discard', cid: id });
+      return doDiscard(id);
     }
     case 'layStart': {
       const me = v.players.find((p) => p.id === v.turn);
-      lay = { groups: PHASES[me.phase].groups.map(() => []) };
+      lay = { groups: PHASES_NOW()[me.phase].groups.map(() => []) };
       return render();
     }
     case 'layCancel': lay = null; return render();
@@ -500,10 +553,31 @@ function onAct(name) {
   }
 }
 
+// Abwerfen – bei einer Aussetzen-Karte erst fragen, wer aussetzen muss.
+function doDiscard(id) {
+  const { v, turnP } = info();
+  const c = handCard(id);
+  if (!c || !c.s) return C.act({ type: 'discard', cid: id });
+  const targets = v.players.filter((p) => p.id !== turnP.id && !p.skip);
+  if (targets.length <= 1) return C.act({ type: 'discard', cid: id, target: targets[0]?.id });
+  listModal('Wer muss aussetzen?', targets.map((p) => [p.name, () => C.act({ type: 'discard', cid: id, target: p.id })]));
+}
+
+function showRoundSummary(ev) {
+  const rows = [...ev.rows].sort((a, b) => a.total - b.total);
+  modal(`<h2>Runde ${ev.durchgang} ist vorbei</h2>
+    <table class="psum"><thead><tr><th></th><th>Phase</th><th>Runde</th><th>Gesamt</th></tr></thead><tbody>
+    ${rows.map((r) => `<tr style="--pc:${r.color}"><td><span class="pdot"></span> ${esc(r.name)}</td><td>${r.phase} ${r.done ? '<b class="ok">✓</b>' : '<span class="muted">✗</span>'}</td><td>+${r.pts}</td><td><b>${r.total}</b></td></tr>`).join('')}
+    </tbody></table>
+    <p class="muted small-text">✓ = Phase geschafft, nächste Runde geht es mit der nächsten Phase weiter.</p>
+    <div class="row end"><button class="btn primary" data-close>Weiter</button></div>`);
+}
+
 function openMenu() {
   const { v, isHost } = info();
-  const items = [['Spielregeln', showRules], ['Die 10 Phasen', showPhases], ['Die Aktionsfelder', showFields]];
-  items.push(['Neues Spiel', () => confirmModal('Neues Spiel starten?', 'Alle Steine gehen zurück auf Start und alle beginnen wieder bei Phase 1.', () => C.act({ type: 'newGame' }))]);
+  const items = [['Spielregeln', showRules], ['Die 10 Phasen', showPhases]];
+  if (v.board) items.push(['Die Aktionsfelder', showFields]);
+  items.push(['Neues Spiel', () => confirmModal('Neues Spiel starten?', v.board ? 'Alle Steine gehen zurück auf Start und alle beginnen wieder bei Phase 1.' : 'Alle beginnen wieder bei Phase 1 und 0 Punkten.', () => C.act({ type: 'newGame' }))]);
   items.push(['Meinen Namen ändern', C.openRename]);
   items.push(['Einladungslink kopieren', C.copyLink]);
   if (isHost) {
@@ -516,12 +590,13 @@ function openMenu() {
   listModal('Menü', items);
 }
 function showRules() {
-  modal(`<h2>Spielregeln: ${esc(C.ui.deck.name)}</h2><ul class="rules">${RULES.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
-    <p class="muted small-text">Die Website prüft Phasen und Anlegen und rückt die Phasenanzeiger automatisch vor. Vertippt? „↶ Zurück“ – das geht bis zum nächsten Würfeln.</p>
+  const v = C.ui.view;
+  modal(`<h2>Spielregeln: ${esc(C.ui.deck.name)} ${esc(variantName(v))}</h2><ul class="rules">${(v.board ? RULES : RULES_KARTEN).map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
+    <p class="muted small-text">Die Website prüft Phasen und Anlegen und rückt die Phasenanzeiger automatisch vor. Vertippt? „↶ Zurück“ – das geht bis zum nächsten ${v.board ? 'Würfeln' : 'verdeckten Ziehen'}.</p>
     <div class="row end"><button class="btn primary" data-close>OK</button></div>`);
 }
 function showPhases() {
-  modal(`<h2>Die 10 Phasen</h2><ol class="rules pphases">${PHASES.slice(1).map((p) => `<li>${esc(p.text)}</li>`).join('')}</ol>
+  modal(`<h2>Die 10 Phasen</h2><ol class="rules pphases">${PHASES_NOW().slice(1).map((p) => `<li>${esc(p.text)}</li>`).join('')}</ol>
     <div class="row end"><button class="btn primary" data-close>OK</button></div>`);
 }
 function showFields() {
@@ -634,7 +709,7 @@ function endDrag(e, cancelled) {
   const t = dropAt(e.clientX, e.clientY);
   if (!t) { render(); return; }
   sel.delete(d.id);
-  if (t.dataset.drop === 'discard') C.act({ type: 'discard', cid: d.id });
+  if (t.dataset.drop === 'discard') doDiscard(d.id);
   else C.act({ type: 'append', cid: d.id, meld: t.dataset.meld });
 }
 window.addEventListener('pointermove', onMove, { passive: false });

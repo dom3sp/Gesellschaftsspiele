@@ -18,7 +18,7 @@ const { rid } = Cards;
 const $app = document.getElementById('app');
 // Kartenspiele und Würfelspiele haben je eigene Spiellogik mit gleicher Schnittstelle.
 const ENGINES = { dice: Dice, cross: Cross, klecks: Klecks, phasen: Phasen, dog: Dog, cabo: Cabo };
-const NO_VARIANTS = new Set(['phasen', 'dog', 'cabo']);
+const NO_VARIANTS = new Set(['dog', 'cabo']);
 const engine = (deck) => ENGINES[deck.type] || Cards;
 const hasVariants = (deck) => !!ENGINES[deck.type] && !NO_VARIANTS.has(deck.type);
 

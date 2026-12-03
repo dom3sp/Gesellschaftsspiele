@@ -1,4 +1,6 @@
-// Phasen-Brettspiel ("Phasenlauf") – Spielzustand, läuft nur beim Host.
+// Phase – Spielzustand, läuft nur beim Host. Zwei Varianten:
+//   "karten" = Classic-Kartenspiel (ziehen, auslegen, abwerfen, Aussetzen-Karten, Minuspunkte)
+//   "brett"  = Brettspiel (würfeln, Aktionsfelder, Phasenanzeiger bis zum Lorbeerkranz)
 // Gleiche Schnittstelle wie die anderen Spiele: createState, addPlayer, setConnected, applyAction, viewFor.
 
 import { rid } from './game.js';
@@ -16,6 +18,15 @@ function shuffle(a) {
 export const PIECE_COLORS = ['#e03131', '#1c7ed6', '#fcc419', '#2f9e44', '#f1f3f5', '#343a40'];
 export const CARD_COLORS = { r: 'Rot', b: 'Blau', y: 'Gelb', g: 'Grün' };
 export const GOAL = 11; // Phase 11 = Lorbeerkranz
+export const JOKERS = 10;
+export const SKIPS = 6; // nur im Classic-Kartenspiel
+
+export const VARIANTS = {
+  karten: { id: 'karten', name: 'Classic', short: 'Kartenspiel · 96 Zahlen, 10 Joker, 6 Aussetzen' },
+  brett: { id: 'brett', name: 'Brettspiel', short: 'Würfeln & Aktionsfelder · 96 Zahlen, 10 Joker' },
+};
+// Ältere gespeicherte Räume haben variant "classic" – das war das Brettspiel.
+export const isBoard = (variant) => variant !== 'karten';
 
 // ---------- Brett: 32 Felder im Uhrzeigersinn, Feld 0 = Start ----------
 export const FIELD_TYPES = {
@@ -48,6 +59,23 @@ export const PHASES = [
   { text: '1 Neunerfolge', groups: [{ k: 'run', n: 9 }] },
   { text: '1 Fünfling + 1 Drilling', groups: [{ k: 'set', n: 5 }, { k: 'set', n: 3 }] },
 ];
+// Die 10 Phasen des Classic-Kartenspiels
+export const PHASES_KARTEN = [
+  null,
+  { text: '2 Drillinge', groups: [{ k: 'set', n: 3 }, { k: 'set', n: 3 }] },
+  { text: '1 Drilling + 1 Viererfolge', groups: [{ k: 'set', n: 3 }, { k: 'run', n: 4 }] },
+  { text: '1 Vierling + 1 Viererfolge', groups: [{ k: 'set', n: 4 }, { k: 'run', n: 4 }] },
+  { text: '1 Siebenerfolge', groups: [{ k: 'run', n: 7 }] },
+  { text: '1 Achterfolge', groups: [{ k: 'run', n: 8 }] },
+  { text: '1 Neunerfolge', groups: [{ k: 'run', n: 9 }] },
+  { text: '2 Vierlinge', groups: [{ k: 'set', n: 4 }, { k: 'set', n: 4 }] },
+  { text: '7 Karten einer Farbe', groups: [{ k: 'color', n: 7 }] },
+  { text: '1 Fünfling + 1 Zwilling', groups: [{ k: 'set', n: 5 }, { k: 'set', n: 2 }] },
+  { text: '1 Fünfling + 1 Drilling', groups: [{ k: 'set', n: 5 }, { k: 'set', n: 3 }] },
+];
+export const phasesFor = (variant) => (isBoard(variant) ? PHASES : PHASES_KARTEN);
+// Minuspunkte für Karten, die am Rundenende noch auf der Hand sind
+export const cardPoints = (k) => (k.j ? 25 : k.s ? 15 : k.n >= 10 ? 10 : 5);
 const SET_NAMES = { 2: 'Zwilling', 3: 'Drilling', 4: 'Vierling', 5: 'Fünfling' };
 export function groupLabel(g) {
   if (g.k === 'set') return SET_NAMES[g.n] || `${g.n} gleiche`;
@@ -64,6 +92,17 @@ export const RULES = [
   'Wer seine letzte Karte los ist, beendet den Durchgang: Er zieht seinen Phasenanzeiger 2 Felder vor, alle anderen mit ausgelegter Phase 1 Feld.',
   'Wer seine Phase nicht geschafft hat, bleibt stehen und darf bis zu 5 Karten behalten. Minuspunkte gibt es keine.',
   'Wer zuerst mit seinem Phasenanzeiger den Lorbeerkranz erreicht, gewinnt sofort.',
+  `Im Stapel: 96 Zahlenkarten und ${JOKERS} Joker. Zusätzlich gibt es Joker über die hellblauen Joker-Felder.`,
+];
+export const RULES_KARTEN = [
+  'Jeder bekommt 10 Karten. Reihum: 1) eine Karte ziehen (Aufnahmestapel oder oberste Ablagekarte) – 2) (kann) Phase auslegen und anlegen – 3) eine Karte abwerfen.',
+  'Pro Runde darf man nur seine aktuelle Phase auslegen – und zwar komplett. Danach darf man (auch im selben Zug) passende Karten an alle ausliegenden Phasen anlegen.',
+  'Folge = Zahlen direkt hintereinander (12 und 1 hängen nicht zusammen). Set = gleiche Zahlen. Farbe = Karten derselben Farbe.',
+  `Joker (${JOKERS}×) gelten als jede Zahl/Farbe. In jeder Kombination muss mindestens eine echte Karte liegen.`,
+  `Aussetzen (${SKIPS}×): Wer sie abwirft, wählt einen Mitspieler, der seinen nächsten Zug aussetzen muss. Eine abgeworfene Aussetzen-Karte darf man nicht aufnehmen.`,
+  'Wer seine letzte Karte los ist, beendet die Runde. Alle, die ihre Phase ausgelegt haben, kommen in die nächste Phase – die anderen versuchen dieselbe Phase noch einmal.',
+  'Minuspunkte für Karten auf der Hand: 1–9 = 5, 10–12 = 10, Aussetzen = 15, Joker = 25.',
+  'Sobald jemand Phase 10 geschafft hat, endet das Spiel nach dieser Runde. Unter allen, die Phase 10 geschafft haben, gewinnt, wer die wenigsten Minuspunkte hat.',
 ];
 
 // ---------------------------------------------------------------------------
@@ -74,6 +113,7 @@ export function buildGroup(g, cards) {
   const reals = cards.filter((x) => !x.j);
   const jokers = cards.filter((x) => x.j);
   const label = groupLabel(g);
+  if (cards.some((x) => x.s)) return { error: 'Aussetzen-Karten kann man nicht auslegen.' };
   if (cards.length < g.n) return { error: `${label}: mindestens ${g.n} Karten nötig (gerade ${cards.length}).` };
   if (!reals.length) return { error: `${label}: mindestens eine echte Karte, nicht nur Joker.` };
   if (g.k === 'set') {
@@ -110,6 +150,7 @@ export function buildGroup(g, cards) {
 
 // Passt Karte x an die Kombination?  → { v, end } oder { error }
 export function fitCard(meld, x) {
+  if (x.s) return { error: 'Aussetzen-Karten kann man nicht anlegen.' };
   if (meld.kind === 'set') {
     if (x.j || x.n === meld.val) return { v: meld.val };
     return { error: `Hier passen nur ${meld.val}er (oder Joker).` };
@@ -138,22 +179,28 @@ function log(s, text) {
   if (s.log.length > MAX_LOG) s.log.splice(0, s.log.length - MAX_LOG);
 }
 const nameOf = (s, pid) => s.players.find((p) => p.id === pid)?.name || '?';
-const cardTxt = (s, cid) => `${CARD_COLORS[s.cards[cid].c]} ${s.cards[cid].n}`;
+const cardTxt = (s, cid) => {
+  const k = s.cards[cid];
+  return k.j ? 'einen Joker' : k.s ? 'eine Aussetzen-Karte' : `${CARD_COLORS[k.c]} ${k.n}`;
+};
+const board = (s) => isBoard(s.variant);
+const firstStep = (s) => (board(s) ? 'roll' : 'draw');
+// Gilt die Karte als Joker? (echte Joker-Karte oder – beim Brettspiel – umgedreht vom Joker-Feld)
+const isJ = (s, cid) => !!(s.cards[cid].j || s.jok[cid]);
 
 export function createState(deck, deckId, variant) {
   const s = {
-    kind: 'phasen', deckId, variant: 'classic', started: false, finished: false, game: 1, seq: 0, durchgang: 0,
+    kind: 'phasen', deckId, variant: variant === 'karten' ? 'karten' : 'brett', started: false, finished: false, game: 1, seq: 0, durchgang: 0,
     players: [], cards: {}, draw: [], discard: [], hands: {}, jok: {}, melds: [],
-    pos: {}, phase: {}, laid: {}, turn: null, step: 'wait', dice: null, pending: null, extra: false,
+    pos: {}, phase: {}, laid: {}, score: {}, skip: {}, turn: null, step: 'wait', dice: null, pending: null, extra: false,
     keepPending: [], nextStarter: null, log: [], undo: [],
   };
-  void variant;
+  const add = (card) => { let id; do id = rid(6); while (s.cards[id]); s.cards[id] = card; };
   for (const c of Object.keys(CARD_COLORS)) {
-    for (let n = 1; n <= 12; n++) for (let k = 0; k < 2; k++) {
-      let id; do id = rid(6); while (s.cards[id]);
-      s.cards[id] = { n, c };
-    }
+    for (let n = 1; n <= 12; n++) for (let k = 0; k < 2; k++) add({ n, c });
   }
+  for (let k = 0; k < JOKERS; k++) add({ j: true });
+  if (!board(s)) for (let k = 0; k < SKIPS; k++) add({ s: true });
   return s;
 }
 
@@ -174,10 +221,12 @@ export function addPlayer(s, deck, name, token, isHost = false) {
   s.pos[p.id] = 0;
   s.phase[p.id] = 1;
   s.laid[p.id] = false;
+  if (!s.score) s.score = {};
+  s.score[p.id] = 0;
   log(s, `${p.name} ${isHost ? 'hat den Raum erstellt' : 'ist beigetreten'}`);
   if (s.started && !s.finished) {
     for (let i = 0; i < 10; i++) { const c = drawTop(s); if (c) s.hands[p.id].push(c); }
-    if (!s.turn) { s.turn = p.id; s.step = 'roll'; }
+    if (!s.turn) { s.turn = p.id; s.step = firstStep(s); }
   }
   return p;
 }
@@ -201,6 +250,7 @@ function drawTop(s) {
 }
 
 function startRound(s, starter) {
+  if (!board(s)) return startRoundKarten(s, starter);
   const kept = {};
   for (const p of s.players) kept[p.id] = s.laid[p.id] ? [] : (s.hands[p.id] || []).slice(0, 5);
   const keptIds = new Set(Object.values(kept).flat());
@@ -225,10 +275,46 @@ function startRound(s, starter) {
   log(s, `Durchgang ${s.durchgang} beginnt – ${nameOf(s, starter)} fängt an`);
 }
 
+// Classic: alle Karten neu mischen, 10 austeilen, eine Karte offen auf die Ablage.
+function startRoundKarten(s, starter) {
+  const pool = shuffle(Object.keys(s.cards));
+  s.jok = {};
+  s.skip = {};
+  for (const p of s.players) { s.hands[p.id] = []; s.laid[p.id] = false; }
+  for (let k = 0; k < 10; k++) for (const p of s.players) if (pool.length) s.hands[p.id].push(pool.pop());
+  s.discard = [pool.pop()];
+  s.draw = pool;
+  s.melds = [];
+  s.durchgang++;
+  s.nextStarter = starter;
+  s.turn = starter;
+  s.step = 'draw';
+  s.dice = null;
+  s.pending = null;
+  s.extra = false;
+  s.keepPending = [];
+  log(s, `Runde ${s.durchgang} beginnt – ${nameOf(s, starter)} fängt an`);
+  // Liegt zu Beginn eine Aussetzen-Karte offen, setzt der erste Spieler aus.
+  if (s.cards[s.discard[0]].s && s.players.length > 1) {
+    log(s, `Die erste Ablagekarte ist eine Aussetzen-Karte – ${nameOf(s, starter)} setzt aus`);
+    s.skip[starter] = true;
+    s.turn = s.players[(s.players.findIndex((p) => p.id === starter) + s.players.length - 1) % s.players.length].id;
+    nextTurn(s);
+  }
+}
+
 function nextTurn(s) {
-  const i = s.players.findIndex((p) => p.id === s.turn);
-  s.turn = s.players[(i + 1) % s.players.length].id;
-  s.step = 'roll';
+  const n = s.players.length;
+  let i = s.players.findIndex((p) => p.id === s.turn);
+  // Wer aussetzen muss, wird übersprungen (höchstens einmal pro Spieler).
+  for (let k = 0; k < n; k++) {
+    i = (i + 1) % n;
+    const p = s.players[i];
+    if (s.skip && s.skip[p.id] && n > 1) { delete s.skip[p.id]; log(s, `⏭ ${p.name} setzt aus`); continue; }
+    break;
+  }
+  s.turn = s.players[i].id;
+  s.step = firstStep(s);
   s.dice = null;
   s.pending = null;
   s.extra = false;
@@ -309,7 +395,43 @@ function landOn(s, pid, events) {
   void events;
 }
 
+// Classic: Minuspunkte zählen, Phasen weiter, ggf. Spielende.
+function endRoundKarten(s, ender, events) {
+  log(s, `🎉 ${nameOf(s, ender)} ist alle Karten los – Runde ${s.durchgang} ist vorbei`);
+  const rows = [];
+  for (const p of s.players) {
+    const pts = (s.hands[p.id] || []).reduce((sum, cid) => sum + cardPoints(s.cards[cid]), 0);
+    s.score[p.id] = (s.score[p.id] || 0) + pts;
+    const from = s.phase[p.id];
+    if (s.laid[p.id]) s.phase[p.id] = from + 1;
+    rows.push({ pid: p.id, name: p.name, color: p.color, pts, total: s.score[p.id], phase: from, done: !!s.laid[p.id] });
+  }
+  log(s, `Minuspunkte: ${rows.map((r) => `${r.name} +${r.pts}`).join(', ')}`);
+  s.turn = null;
+  s.pending = null;
+  s.skip = {};
+  const finishers = s.players.filter((p) => s.phase[p.id] > 10);
+  if (finishers.length) {
+    const best = Math.min(...finishers.map((p) => s.score[p.id]));
+    const winners = finishers.filter((p) => s.score[p.id] === best);
+    for (const w of winners) w.wins++;
+    s.finished = true;
+    s.step = 'over';
+    events.push({ kind: 'phaseRound', rows, durchgang: s.durchgang, last: true });
+    events.push({ kind: 'win', name: winners.map((w) => w.name).join(' & '), color: winners[0].color });
+    log(s, `🏆 ${winners.map((w) => w.name).join(' & ')} ${winners.length > 1 ? 'gewinnen' : 'gewinnt'} mit ${best} Minuspunkten!`);
+    return;
+  }
+  events.push({ kind: 'phaseRound', rows, durchgang: s.durchgang });
+  const n = s.players.length;
+  const i = s.players.findIndex((p) => p.id === s.nextStarter);
+  const starter = s.players[(Math.max(i, 0) + 1) % n].id;
+  s.nextStarter = starter;
+  startRoundKarten(s, starter);
+}
+
 function endRound(s, ender, events) {
+  if (!board(s)) return endRoundKarten(s, ender, events);
   log(s, `🎉 ${nameOf(s, ender)} ist alle Karten los – Durchgang ${s.durchgang} ist vorbei`);
   const i0 = s.players.findIndex((p) => p.id === ender);
   const order = s.players.map((_, k) => s.players[(i0 + k) % s.players.length]);
@@ -350,7 +472,7 @@ function checkOut(s, pid, events) {
 }
 
 // ---------- Zurück ----------
-const SNAP_KEYS = ['draw', 'discard', 'hands', 'jok', 'melds', 'pos', 'phase', 'laid', 'turn', 'step', 'dice', 'pending', 'extra', 'keepPending', 'nextStarter', 'durchgang', 'finished', 'started', 'game'];
+const SNAP_KEYS = ['draw', 'discard', 'hands', 'jok', 'melds', 'pos', 'phase', 'laid', 'score', 'skip', 'turn', 'step', 'dice', 'pending', 'extra', 'keepPending', 'nextStarter', 'durchgang', 'finished', 'started', 'game'];
 function snapshot(s) {
   const o = {};
   for (const k of SNAP_KEYS) o[k] = s[k];
@@ -368,6 +490,8 @@ const UNDOABLE = new Set(['move', 'take', 'green', 'magenta', 'orange', 'rainbow
 
 export function applyAction(s, deck, pid, a) {
   if (!Array.isArray(s.undo)) s.undo = [];
+  if (!s.score) s.score = {};
+  if (!s.skip) s.skip = {};
   const me0 = s.players.find((p) => p.id === pid);
   if (a && a.type === 'undo') {
     if (!me0) throw fail('Unbekannter Spieler.');
@@ -382,6 +506,8 @@ export function applyAction(s, deck, pid, a) {
   const snap = undoable ? snapshot(s) : null;
   const seqBefore = s.seq;
   const res = applyInner(s, deck, pid, a);
+  // Classic: eine verdeckt gezogene Karte kann man nicht zurücklegen (man hat sie ja gesehen).
+  if (a && a.type === 'take' && a.from !== 'discard' && !board(s)) { s.undo = []; return res; }
   if (undoable && s.seq !== seqBefore) {
     const entry = s.log.find((e) => e.n === seqBefore + 1) || s.log[s.log.length - 1];
     s.undo.push({ pid, snap, label: entry.text });
@@ -408,13 +534,15 @@ function applyInner(s, deck, pid, a) {
     return t;
   };
   const needPending = (type) => {
+    if (type === 'take' && !board(s)) return needTurn('draw');
     const t = needTurn('action');
     if (!s.pending || s.pending.type !== type) throw fail('Das geht gerade nicht.');
     return t;
   };
   const handCard = (who, cid) => {
     if (!s.hands[who].includes(cid)) throw fail('Diese Karte hast du nicht auf der Hand.');
-    return { id: cid, n: s.cards[cid].n, c: s.cards[cid].c, j: !!s.jok[cid] };
+    const k = s.cards[cid];
+    return { id: cid, n: k.n, c: k.c, j: isJ(s, cid), s: !!k.s };
   };
   const removeFromHand = (who, cid) => { const h = s.hands[who]; h.splice(h.indexOf(cid), 1); };
 
@@ -456,6 +584,7 @@ function applyInner(s, deck, pid, a) {
       let cid;
       if (a.from === 'discard') {
         if (!s.discard.length) throw fail('Der Ablagestapel ist leer.');
+        if (s.cards[s.discard[s.discard.length - 1]].s) throw fail('Eine Aussetzen-Karte darf man nicht aufnehmen.');
         cid = s.discard.pop();
         log(s, `${t.name} nimmt ${cardTxt(s, cid)} vom Ablagestapel`);
       } else {
@@ -464,6 +593,7 @@ function applyInner(s, deck, pid, a) {
         log(s, `${t.name} nimmt eine Karte vom Aufnahmestapel`);
       }
       s.hands[t.id].push(cid);
+      if (!board(s)) { s.step = 'play'; break; }
       s.pending.left--;
       if (s.pending.left <= 0) { s.pending = null; s.step = 'play'; }
       break;
@@ -550,7 +680,7 @@ function applyInner(s, deck, pid, a) {
     case 'lay': {
       const t = needTurn('play');
       if (s.laid[t.id]) throw fail('Deine Phase liegt schon aus.');
-      const ph = PHASES[s.phase[t.id]];
+      const ph = phasesFor(s.variant)[s.phase[t.id]];
       const groups = Array.isArray(a.groups) ? a.groups : [];
       if (groups.length !== ph.groups.length) throw fail('Bitte alle Teile der Phase füllen.');
       const seen = new Set();
@@ -584,7 +714,7 @@ function applyInner(s, deck, pid, a) {
         const entry = { id: x.id, v: fit.v, j: x.j };
         if (fit.end === 'lo') { m.cards.unshift(entry); m.lo = fit.v; } else { m.cards.push(entry); if (fit.v) m.hi = fit.v; }
       } else m.cards.push({ id: x.id, v: fit.v, col: fit.col, j: x.j });
-      log(s, `${t.name} legt ${x.j ? 'einen Joker' : cardTxt(s, x.id)} bei ${m.owner === t.id ? 'sich' : nameOf(s, m.owner)} an`);
+      log(s, `${t.name} legt ${cardTxt(s, x.id)} bei ${m.owner === t.id ? 'sich' : nameOf(s, m.owner)} an`);
       checkOut(s, t.id, events);
       break;
     }
@@ -592,10 +722,18 @@ function applyInner(s, deck, pid, a) {
     case 'discard': {
       const t = needTurn('play');
       const x = handCard(t.id, a.cid);
+      let victim = null;
+      if (x.s && s.players.some((p) => p.id !== t.id && !s.skip[p.id])) {
+        victim = s.players.find((p) => p.id === a.target);
+        if (!victim || victim.id === t.id) throw fail('Wähle, wer aussetzen muss.');
+        if (s.skip[victim.id]) throw fail(`${victim.name} muss schon aussetzen – wähle jemand anderen.`);
+      }
+      const wasFieldJoker = !!s.jok[x.id];
       removeFromHand(t.id, x.id);
       delete s.jok[x.id];
       s.discard.push(x.id);
-      log(s, `${t.name} wirft ${cardTxt(s, x.id)} ab${x.j ? ' (war ein Joker)' : ''}`);
+      log(s, `${t.name} wirft ${cardTxt(s, x.id)} ab${wasFieldJoker ? ' (war ein Joker)' : ''}${victim ? ` – ${victim.name} muss aussetzen` : ''}`);
+      if (victim) s.skip[victim.id] = true;
       if (checkOut(s, t.id, events)) break;
       if (s.extra) {
         s.extra = false;
@@ -630,8 +768,9 @@ function applyInner(s, deck, pid, a) {
       s.finished = false;
       s.started = true;
       s.durchgang = 0;
-      for (const p of s.players) { s.pos[p.id] = 0; s.phase[p.id] = 1; s.laid[p.id] = true; }
+      for (const p of s.players) { s.pos[p.id] = 0; s.phase[p.id] = 1; s.laid[p.id] = true; s.score[p.id] = 0; }
       s.jok = {};
+      s.skip = {};
       const starter = s.players[(s.game - 1) % s.players.length];
       log(s, `${N} startet Spiel ${s.game}`);
       startRound(s, starter.id);
@@ -670,8 +809,9 @@ function applyInner(s, deck, pid, a) {
       log(s, `${N} entfernt ${t.name} aus dem Raum`);
       if (wasTurn && s.started && !s.finished) {
         s.turn = s.players[i % s.players.length].id;
-        s.step = 'roll'; s.dice = null; s.pending = null; s.extra = false;
+        s.step = firstStep(s); s.dice = null; s.pending = null; s.extra = false;
       }
+      delete s.skip[t.id];
       if (s.step === 'keep' && !s.keepPending.length) startRound(s, s.players.some((p) => p.id === s.nextStarter) ? s.nextStarter : s.players[0].id);
       break;
     }
@@ -683,7 +823,12 @@ function applyInner(s, deck, pid, a) {
 }
 
 export function viewFor(s, deck, pid) {
-  const card = (cid) => ({ id: cid, n: s.cards[cid].n, c: s.cards[cid].c });
+  const card = (cid) => {
+    const k = s.cards[cid];
+    return k.j ? { id: cid, j: true } : k.s ? { id: cid, s: true } : { id: cid, n: k.n, c: k.c };
+  };
+  // Joker vom Joker-Feld: von außen sieht man die Vorderseite (die echte Zahl)
+  const face = (cid) => ({ id: cid, n: s.cards[cid].n, c: s.cards[cid].c });
   const top = s.undo && s.undo.length ? s.undo[s.undo.length - 1] : null;
   return {
     me: pid,
@@ -704,11 +849,13 @@ export function viewFor(s, deck, pid) {
       id: p.id, name: p.name, host: p.host, color: p.color, connected: p.connected, wins: p.wins,
       count: (s.hands[p.id] || []).length, pos: s.pos[p.id], phase: s.phase[p.id], laid: !!s.laid[p.id],
       // Joker sieht man von außen mit Vorderseite – der Besitzer selbst nicht
-      jokers: p.id === pid ? null : (s.hands[p.id] || []).filter((c) => s.jok[c]).map(card),
+      jokers: p.id === pid ? null : (s.hands[p.id] || []).filter((c) => s.jok[c] && !s.cards[c].j).map(face),
+      score: (s.score || {})[p.id] || 0, skip: !!(s.skip || {})[p.id],
     })),
-    hand: (s.hands[pid] || []).map((cid) => (s.jok[cid] ? { id: cid, j: true } : { ...card(cid), j: false })),
-    melds: s.melds.map((m) => ({ id: m.id, owner: m.owner, kind: m.kind, val: m.val, col: m.col, lo: m.lo, hi: m.hi, cards: m.cards.map((x) => (x.j ? { j: true, v: x.v, col: x.col } : { ...card(x.id), j: false, v: x.v })) })),
+    hand: (s.hands[pid] || []).map((cid) => (s.jok[cid] ? { id: cid, j: true } : { j: false, ...card(cid) })),
+    melds: s.melds.map((m) => ({ id: m.id, owner: m.owner, kind: m.kind, val: m.val, col: m.col, lo: m.lo, hi: m.hi, cards: m.cards.map((x) => (x.j ? { j: true, v: x.v, col: x.col } : { ...face(x.id), j: false, v: x.v })) })),
     discardTop: s.discard.length ? card(s.discard[s.discard.length - 1]) : null,
+    board: board(s),
     discardCount: s.discard.length,
     drawCount: s.draw.length,
     discardAll: s.pending && s.pending.type === 'green' && s.turn === pid ? s.discard.map(card).reverse() : null,
