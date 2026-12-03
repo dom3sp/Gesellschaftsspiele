@@ -33,13 +33,13 @@ export const SPECIAL = {
 export const RULES = [
   'Runde 1: jeder bekommt 1 Karte, Runde 2: 2 Karten usw. (die Anzahl kann man vor dem Austeilen auch frei wählen).',
   'Vor dem Ausspielen sagt jeder an, wie viele Stiche er machen will. Die Ansagen werden erst gezeigt, wenn alle angesagt haben.',
-  'Reihum spielt jeder eine Karte. Wer den Stich bekommt, spielt die nächste Karte aus.',
+  'Jede Runde fängt ein anderer Spieler an (die Kuh nie). Danach spielt jeder eine Karte – die Reihenfolge haltet ihr selbst ein, die Website gibt sie nicht vor. Wer den Stich bekommt, spielt als Nächstes aus.',
   'Farbe bedienen: Die erste Farbkarte bestimmt die Farbe. Wer sie hat, muss sie bedienen – Sonderkarten darf man aber immer spielen. Schwarz (Piratenflagge) ist Trumpf.',
   'Flucht (5×) verliert immer. Piraten (5×) schlagen alle Farbkarten und Meerjungfrauen. Meerjungfrauen (2×) schlagen alle Farbkarten und den Kapitän. Der Kapitän (1×) schlägt alles außer den Meerjungfrauen.',
   'Seeräuberin (1×): beim Ausspielen wählen – als Pirat oder als Flucht.',
   'Liegen Kapitän, Pirat und Meerjungfrau im selben Stich, gewinnt die Meerjungfrau. Bei mehreren gleichen Sonderkarten gewinnt die zuerst gespielte.',
   'Punkte: Ansage genau getroffen → 20 pro Stich. Daneben → –10 pro Stich Abweichung. 0 angesagt und geschafft → 10 × Kartenanzahl der Runde, sonst –10 × Kartenanzahl.',
-  'Zu zweit spielt die Kuh mit: Sie bekommt genauso viele Karten, ihre Karten werden reihum aufgedeckt. Sie sagt nichts an und bekommt keine Punkte – ihre Stiche fehlen einfach den anderen.',
+  'Zu zweit spielt die Kuh mit: Sie bekommt genauso viele Karten, ihre oberste Karte wird aufgedeckt, wenn sie an der Reihe ist. Sie sagt nichts an und bekommt keine Punkte – ihre Stiche fehlen einfach den anderen.',
 ];
 
 function log(s, text) {
@@ -58,7 +58,7 @@ export function cardLabel(k, as) {
 export function createState(deck, deckId) {
   const s = {
     kind: 'stich', deckId, variant: 'classic', started: false, finished: false, game: 1, seq: 0,
-    players: [], cards: {}, hands: {}, seats: [], phase: 'deal', round: 0, size: 0, dealer: -1,
+    players: [], cards: {}, hands: {}, seats: [], phase: 'deal', round: 0, size: 0, dealer: -1, starter: -1,
     bids: {}, won: {}, trick: [], leader: null, turn: null, lastTrick: null, sheet: [], nextSize: 1,
     log: [], undo: [],
   };
@@ -115,7 +115,6 @@ export function roundPoints(bid, won, size) {
   return won === bid ? 20 * bid : -10 * Math.abs(won - bid);
 }
 
-const nextSeat = (s, id) => s.seats[(s.seats.indexOf(id) + 1) % s.seats.length];
 
 function deal(s, size) {
   const seats = s.players.map((p) => p.id);
@@ -129,13 +128,13 @@ function deal(s, size) {
   for (const p of s.players) if (!s.hands[p.id]) s.hands[p.id] = [];
   s.round++;
   s.size = size;
-  s.dealer = (s.dealer + 1) % s.players.length;
+  // Wer anfängt, wechselt jede Runde reihum zwischen den echten Spielern – die Kuh fängt nie an.
+  s.starter = ((s.starter ?? -1) + 1) % s.players.length;
   s.bids = {};
   s.won = Object.fromEntries(seats.map((id) => [id, 0]));
   s.trick = [];
   s.lastTrick = null;
-  // links vom Geber spielt aus (die Kuh gibt nie, kann aber ausspielen)
-  s.leader = nextSeat(s, s.players[s.dealer].id);
+  s.leader = s.players[s.starter].id;
   s.turn = null;
   s.phase = 'bid';
   log(s, `Runde ${s.round}: ${size} ${size === 1 ? 'Karte' : 'Karten'} für jeden${seats.includes(DUMMY) ? ' (die Kuh spielt mit)' : ''} – jetzt Stiche ansagen`);
@@ -167,7 +166,7 @@ export function totals(s) {
 }
 
 // ---------- Zurück ----------
-const SNAP = ['hands', 'seats', 'phase', 'round', 'size', 'dealer', 'bids', 'won', 'trick', 'leader', 'turn', 'lastTrick', 'sheet', 'nextSize', 'finished', 'game'];
+const SNAP = ['hands', 'seats', 'phase', 'round', 'size', 'dealer', 'starter', 'bids', 'won', 'trick', 'leader', 'turn', 'lastTrick', 'sheet', 'nextSize', 'finished', 'game'];
 function snapshot(s) {
   const o = {};
   for (const k of SNAP) o[k] = s[k];
@@ -226,7 +225,6 @@ function applyInner(s, deck, pid, a, events) {
     } else as = undefined;
     h.splice(i, 1);
     s.trick.push({ who, cid, as });
-    s.turn = s.trick.length < s.seats.length ? nextSeat(s, who) : null;
     log(s, `${who === DUMMY ? '🐮 Die Kuh deckt auf' : `${seatName(s, who)} spielt`}: ${cardLabel(k, as)}`);
     events.push({ kind: 'stPlay', who });
   };
@@ -259,25 +257,27 @@ function applyInner(s, deck, pid, a, events) {
       log(s, `${N} ${had ? 'ändert die Ansage' : 'hat angesagt'}${all ? '' : ' (verdeckt)'}`);
       if (all) {
         s.phase = 'play';
-        s.turn = s.leader;
+        s.turn = null;
         log(s, `Alle haben angesagt: ${real.map((id) => `${seatName(s, id)} ${s.bids[id]}`).join(' · ')} – ${seatName(s, s.leader)} spielt aus`);
         events.push({ kind: 'stBids' });
       }
       break;
     }
 
+    // Keine feste Reihenfolge: jeder Platz legt eine Karte pro Stich, wann er will.
     case 'play': {
       needStarted();
       if (s.phase !== 'play') throw fail(s.phase === 'bid' ? 'Erst sagen alle ihre Stiche an.' : 'Gerade wird nicht gespielt.');
-      if (!s.turn) throw fail('Der Stich ist voll – erst den Stich vergeben.');
-      if (s.turn !== pid && !(me.host && P(s, s.turn) && !P(s, s.turn).connected)) throw fail(`${seatName(s, s.turn)} ist dran.`);
-      playFrom(s.turn, a.cid, a.as);
+      if (!s.seats.includes(pid)) throw fail('Du spielst diese Runde nicht mit.');
+      if (s.trick.some((x) => x.who === pid)) throw fail('Du hast in diesem Stich schon eine Karte gelegt.');
+      playFrom(pid, a.cid, a.as);
       break;
     }
 
     case 'dummy': {
       needStarted();
-      if (s.phase !== 'play' || s.turn !== DUMMY) throw fail('Die Kuh ist gerade nicht dran.');
+      if (s.phase !== 'play' || !s.seats.includes(DUMMY)) throw fail('Gerade kann die Kuh nicht spielen.');
+      if (s.trick.some((x) => x.who === DUMMY)) throw fail('Die Kuh hat in diesem Stich schon eine Karte gelegt.');
       const h = s.hands[DUMMY];
       if (!h.length) throw fail('Die Kuh hat keine Karten mehr.');
       playFrom(DUMMY, h[0]);
@@ -298,14 +298,13 @@ function applyInner(s, deck, pid, a, events) {
       log(s, `🏴 Der Stich geht an ${seatName(s, who)}${who === DUMMY ? ' 🐮' : ''} (${s.won[who]} ${s.won[who] === 1 ? 'Stich' : 'Stiche'})`);
       events.push({ kind: 'stTake', who });
       if (s.seats.every((id) => !s.hands[id].length)) finishRound(s, events);
-      else s.turn = who;
       break;
     }
 
     case 'newGame': {
       needStarted();
       s.game++;
-      s.round = 0; s.sheet = []; s.phase = 'deal'; s.nextSize = 1; s.dealer = -1;
+      s.round = 0; s.sheet = []; s.phase = 'deal'; s.nextSize = 1; s.starter = -1;
       s.hands = Object.fromEntries(s.players.map((p) => [p.id, []]));
       s.seats = []; s.trick = []; s.turn = null; s.bids = {}; s.won = {}; s.lastTrick = null; s.finished = false;
       log(s, `${N} startet Spiel ${s.game}`);
@@ -347,7 +346,7 @@ function applyInner(s, deck, pid, a, events) {
         s.seats = []; s.trick = []; s.turn = null; s.phase = 'deal'; s.bids = {}; s.won = {};
         for (const p of s.players) s.hands[p.id] = [];
         s.round = Math.max(0, s.round - 1);
-        s.dealer = Math.max(-1, Math.min(s.dealer, s.players.length - 1) - 1);
+        s.starter = Math.max(-1, Math.min(s.starter ?? -1, s.players.length - 1) - 1);
         log(s, `${N} entfernt ${t.name} – die Runde wird neu ausgeteilt`);
       } else log(s, `${N} entfernt ${t.name} aus dem Raum`);
       events.push({ kind: 'kicked', pid: t.id });
@@ -388,7 +387,8 @@ export function viewFor(s, deck, pid) {
     phase: s.phase,
     turn: s.turn,
     leader: s.leader,
-    dealer: s.players[s.dealer]?.id || null,
+    starter: s.players[s.starter]?.id || null,
+    played: s.trick.map((x) => x.who),
     seats: s.seats.map(seatView),
     inRound: s.seats.includes(pid),
     allBid: real.length > 0 && real.every((id) => id in s.bids),
