@@ -1142,3 +1142,98 @@ body.pdragging .pmeld.fits { border-color: var(--accent); background: rgba(255, 
   .splash-stones { animation: none; }
   .splash-art { transition: opacity 0.3s ease; transform: none; }
 }
+
+/* =====================================================================
+   Stich-Ansage-Spiel (Kaperfahrt)
+   ===================================================================== */
+.smain { padding-top: 12px; }
+.sseats { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.sseat { --pc: #fff; min-width: 150px; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); border-left: 5px solid var(--pc); border-radius: 12px; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; }
+.sseat.cur { box-shadow: 0 0 0 2px var(--accent); }
+.sseat.off { opacity: 0.55; }
+.sseat.flash { animation: sflash 0.9s ease; }
+@keyframes sflash { 30% { background: rgba(255, 212, 59, 0.35); } }
+.sseat-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sseat-head .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--pc); border: 2px solid #fff; }
+.sstats { display: flex; gap: 12px; font-size: 0.9rem; }
+.sstats b { color: var(--accent); font-size: 1.05rem; }
+.sdealer { font-size: 0.75rem; color: var(--ink-soft); }
+.sdummy { border-left-color: #f8f9fa; align-items: flex-start; }
+.skuh { display: flex; align-items: flex-end; gap: 8px; }
+.skuh-img { width: 84px; height: 84px; object-fit: contain; }
+.skuh-emoji { font-size: 3.6rem; line-height: 1; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.4)); }
+.skuh-stack { position: relative; }
+.skuh-stack .sk { --sw: 46px; }
+.skuh-count { position: absolute; right: -6px; bottom: -6px; background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 0.75rem; border-radius: 10px; padding: 1px 6px; }
+
+.strick { background: rgba(0, 0, 0, 0.16); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.strick-cards { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; min-height: 120px; align-items: flex-end; }
+.strick-empty { width: 84px; height: 120px; border: 2px dashed rgba(255, 255, 255, 0.25); border-radius: 10px; display: grid; place-items: center; color: var(--ink-soft); }
+.splay { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.splay small { color: var(--ink-soft); font-weight: 700; }
+.splay.best .sk { box-shadow: 0 0 0 4px var(--accent), 0 8px 18px rgba(0, 0, 0, 0.45); }
+.stake { text-align: center; }
+.stake p { margin: 0 0 8px; }
+.stake .row { justify-content: center; }
+.strick-hint { margin: 0; }
+.slast { align-self: center; }
+.modal-trick { margin: 10px 0; }
+
+.spanel { align-items: stretch; text-align: left; gap: 10px; }
+.spanel .tray-hint { text-align: left; max-width: none; margin: 0; }
+.spanel .tray-hint.small { font-size: 0.82rem; }
+.sdeal { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sdeal-n { font-size: 2rem; min-width: 2ch; text-align: center; }
+.sbids { display: flex; flex-wrap: wrap; gap: 6px; }
+.sbids .btn { min-width: 48px; font-size: 1.1rem; }
+.sbids .btn.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+
+.shand { background: rgba(0, 0, 0, 0.28); border: 1px solid var(--line); border-radius: 16px; padding: 8px 12px 12px; }
+.shand-row { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; }
+
+.sblock { background: rgba(0, 0, 0, 0.2); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+.sblock-scroll { overflow-x: auto; }
+.stable { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+.stable th, .stable td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
+.stable thead th { --pc: #fff; font-weight: 700; }
+.stable thead .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--pc); margin-right: 5px; vertical-align: middle; }
+.stable tbody th small { display: block; font-weight: 400; color: var(--ink-soft); font-size: 0.72rem; }
+.stable .sbw { color: var(--ink-soft); margin-right: 6px; font-size: 0.8rem; }
+.stable .plus { color: #8ce99a; }
+.stable .minus { color: #ffa8a8; }
+.stable tfoot td, .stable tfoot th { font-size: 1.05rem; border-bottom: 0; }
+
+/* Karten */
+.sk {
+  --sw: 72px; --sc: #333; position: relative; flex: none; width: var(--sw); height: calc(var(--sw) * 1.43); border-radius: calc(var(--sw) * 0.12);
+  background: #fff; color: var(--sc); border: 3px solid var(--sc); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0;
+  font-family: system-ui, sans-serif; appearance: none; user-select: none; -webkit-user-select: none; transition: transform 0.12s;
+}
+button.sk { cursor: default; }
+button.sk.can { cursor: pointer; }
+button.sk.can:hover { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--accent), 0 10px 18px rgba(0, 0, 0, 0.45); }
+.sk .skn { font-size: calc(var(--sw) * 0.46); font-weight: 900; line-height: 1; }
+.sk .skc { position: absolute; left: 5px; top: 3px; font-size: calc(var(--sw) * 0.17); font-weight: 900; }
+.sk .ski { font-size: calc(var(--sw) * 0.26); line-height: 1; }
+.sk .ski.big { font-size: calc(var(--sw) * 0.5); }
+.sk .skl { font-size: calc(var(--sw) * 0.12); max-width: 100%; overflow-wrap: anywhere; font-weight: 800; text-align: center; line-height: 1.1; padding: 0 3px; }
+.sk .skas { position: absolute; bottom: 4px; font-size: calc(var(--sw) * 0.12); font-weight: 800; background: rgba(0, 0, 0, 0.35); color: #fff; border-radius: 4px; padding: 0 4px; }
+.sk-g { --sc: #2f9e44; } .sk-y { --sc: #e67700; } .sk-p { --sc: #7048e8; }
+.sk-b { --sc: #fff; background: #212529; border-color: #000; }
+.sk-pirate { --sc: #fff; background: #c92a2a; border-color: #fff; }
+.sk-escape { --sc: #495057; background: #f1f3f5; }
+.sk-mermaid { --sc: #fff; background: #0c8599; border-color: #fff; }
+.sk-tigress { --sc: #fff; background: #e8590c; border-color: #fff; }
+.sk-king { --sc: #ffd43b; background: #1a1b1e; border-color: #ffd43b; }
+.sk.back { background: repeating-linear-gradient(45deg, #1c3d5a 0 7px, #24527a 7px 14px); border-color: #fff; }
+.sk.back span { font-size: calc(var(--sw) * 0.4); }
+.sk.slot { background: none; border: 2px dashed rgba(255, 255, 255, 0.3); box-shadow: none; }
+@media (max-width: 700px) {
+  .sk { --sw: 58px; }
+  .sseat { min-width: 0; flex: 1 1 140px; }
+  .strick-cards { gap: 8px; }
+}
+@media (min-width: 1100px) {
+  .stich-game.log-hidden .xbody { grid-template-columns: minmax(0, 1fr) !important; padding-right: 0; }
+}

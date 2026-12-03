@@ -1,0 +1,9 @@
+{
+  "type": "stich",
+  "name": "Kaperfahrt",
+  "description": "Stiche ansagen und genau so viele machen – mit Piraten, Meerjungfrauen, Kapitän und Fluchtkarten. Zu zweit spielt die Kuh mit.",
+  "tagline": "70 Karten",
+  "minPlayers": 2,
+  "maxPlayers": 8,
+  "aspect": 0.7
+}
