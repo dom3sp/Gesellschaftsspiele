@@ -83,7 +83,7 @@ function faceHtml(v) {
   return `<span class="cv">${v}</span><span class="ccorner">${v}</span>${pw ? `<span class="cpw">${pw}</span>` : ''}`;
 }
 function cardHtml(v, attrs = '', extra = '') {
-  if (v == null) return `<div class="ccard back"${attrs}><span class="cbackmark">?</span>${extra}</div>`;
+  if (v == null) return `<div class="ccard back"${attrs}>${extra}</div>`;
   return `<div class="ccard ${cardClass(v)}"${attrs}>${faceHtml(v)}${extra}</div>`;
 }
 
