@@ -1038,6 +1038,7 @@ body.pdragging .pmeld.fits { border-color: var(--accent); background: rgba(255, 
 .ccard.cspy { background: linear-gradient(160deg, #ff922b, #d9480f); }
 .ccard.cswap { background: linear-gradient(160deg, #f03e3e, #a61e1e); }
 .ccard.c13 { background: linear-gradient(160deg, #495057, #111); }
+.ccard.img { background: #fff center / cover no-repeat; }
 .ccard.back { background: #fff url('../decks/tiefstapler/back.jpg') center / cover no-repeat; }
 .ccard.slot { background: none; border: 2px dashed rgba(255, 255, 255, 0.35); box-shadow: none; }
 .cbadge { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: #4dabf7; color: #fff; font-size: 0.58rem; font-weight: 800; padding: 1px 6px; border-radius: 6px; white-space: nowrap; }

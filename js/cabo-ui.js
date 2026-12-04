@@ -78,13 +78,11 @@ function cardClass(v) {
   if (POWER[v] === 'SWAP') return 'cswap';
   return 'cnum';
 }
-function faceHtml(v) {
-  const pw = POWER[v];
-  return `<span class="cv">${v}</span><span class="ccorner">${v}</span>${pw ? `<span class="cpw">${pw}</span>` : ''}`;
-}
+// Gemalte Kartenvorderseiten: decks/tiefstapler/cards/<wert>.jpg (Originale in quellbilder/karten/tiefstapler)
+const FACE_IMG = 'decks/tiefstapler/cards/';
 function cardHtml(v, attrs = '', extra = '') {
   if (v == null) return `<div class="ccard back"${attrs}>${extra}</div>`;
-  return `<div class="ccard ${cardClass(v)}"${attrs}>${faceHtml(v)}${extra}</div>`;
+  return `<div class="ccard img ${cardClass(v)}" style="background-image:url('${FACE_IMG}${v}.jpg')" role="img" aria-label="${v}${POWER[v] ? ' ' + POWER[v] : ''}"${attrs}>${extra}</div>`;
 }
 
 // ---------- Aufbau ----------
