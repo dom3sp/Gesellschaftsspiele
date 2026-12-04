@@ -1,6 +1,6 @@
 // Oberfläche für das Verdeckte-Karten-Spiel: Tisch mit 4 verdeckten Karten pro Spieler, Stapel, Ablage.
 import { q, esc, modal, listModal, confirmModal, lobbyHtml, toggleLog, applyLog, toast } from './ui.js';
-import { POWER, POWER_TEXT, RULES } from './cabo.js';
+import { POWER, RULES } from './cabo.js';
 
 let C = null; // { ui, act, copyLink, leave, openRename }
 export function initCaboUI(ctx) { C = ctx; }
@@ -100,9 +100,11 @@ function skeleton() {
     <div id="status" class="status" hidden>Verbindung unterbrochen – verbinde neu …</div>
     <div class="xbody">
       <div class="xmain cmain">
-        <section id="copps" class="copps"></section>
-        <section id="ccenter" class="ccenter"></section>
-        <section id="cme" class="cme"></section>
+        <div class="cfelt">
+          <section id="copps" class="copps"></section>
+          <section id="ccenter" class="ccenter"></section>
+          <section id="cme" class="cme"></section>
+        </div>
       </div>
       <aside id="log" class="log"><div class="log-head">Verlauf <button class="icon-btn" data-act="log" aria-label="Schließen">✕</button></div><ol id="logList"></ol></aside>
     </div>
@@ -175,22 +177,28 @@ function slotHtml(v, p, s, idx, big) {
 
 function renderOpps() {
   const { v } = info();
-  const others = v.players.filter((p) => p.id !== v.me);
-  q('#copps').innerHTML = others.map((p) => `
-    <div class="copp${p.id === v.turn && !v.revealed ? ' cur' : ''}${p.connected ? '' : ' off'}" style="--pc:${p.color}">
+  // Reihenfolge wie am runden Tisch: ab dem Spieler nach mir, von links nach rechts
+  const meIdx = v.players.findIndex((p) => p.id === v.me);
+  const others = meIdx >= 0 ? [...v.players.slice(meIdx + 1), ...v.players.slice(0, meIdx)] : v.players;
+  const m = others.length;
+  const box = q('#copps');
+  box.className = `copps n${Math.min(m, 4)}`;
+  // ab 3 Mitspielern leicht gebogen (äußere Plätze tiefer) – wie um einen Tisch herum
+  const lift = (k) => (m >= 3 ? Math.round((Math.abs(k - (m - 1) / 2) / ((m - 1) / 2)) * 34) : 0);
+  box.innerHTML = others.map((p, k) => `
+    <div class="copp${p.id === v.turn && !v.revealed ? ' cur' : ''}${p.connected ? '' : ' off'}" style="--pc:${p.color};--lift:${lift(k)}px">
       <div class="copp-head"><span class="dot"></span><b>${esc(p.name)}</b>
         ${p.id === v.turn && !v.revealed ? '<span class="tag">dran</span>' : ''}${p.id === v.caller ? '<span class="tag stop">Stopp!</span>' : ''}
         <span class="spacer"></span><span class="muted">${p.score} P.</span></div>
       <div class="cgrid small">${p.slots.map((s, i) => slotHtml(v, p, s, i, false)).join('')}</div>
       ${p.hasDrawn ? `<div class="cdrawn-other">hat gezogen: <span class="ctiny">${cardHtml(p.drawnV != null ? p.drawnV : null)}</span></div>` : ''}
-      ${v.revealed && v.sums ? `<div class="csum">Summe ${v.sums.sums[p.id]} → +${v.sums.pts[p.id]}</div>` : ''}
+      ${v.revealed && v.sums && v.sums.sums[p.id] != null ? `<div class="csum">Summe ${v.sums.sums[p.id]} → +${v.sums.pts[p.id]}</div>` : ''}
     </div>`).join('') || '<div class="opp-empty">Noch keine Mitspieler – teile den Raum-Code!</div>';
 }
 
 function renderCenter() {
   const { v, meP, running } = info();
   const myDrawn = meP && meP.hasDrawn ? meP.drawnV : null;
-  const pw = myDrawn != null ? POWER[myDrawn] : null;
   q('#ccenter').innerHTML = `
     <div class="cpile">
       <div id="cdeck" class="cstack${running && meP && !meP.hasDrawn ? ' can' : ''}" data-act="draw" title="Karte ziehen">${cardHtml(null)}<span class="ccount">${v.deckCount}</span></div>
@@ -202,9 +210,8 @@ function renderCenter() {
     </div>
     ${meP && meP.hasDrawn ? `<div class="cpile cmine">
       <div class="cstack drawn${sel && sel.kind === 'drawn' ? ' sel' : ''}" data-drawn="1" data-drag="drawn">${cardHtml(myDrawn)}</div>
-      <span class="cpile-label">Deine gezogene Karte</span>
-      <div class="cdrawn-help">${pw ? `<b>${pw}</b>: ${esc(POWER_TEXT[pw])} – wenn du sie ablegst.<br>` : ''}Ziehe sie auf eine deiner Karten zum Tauschen – oder auf die Ablage.</div>
-      <div class="row"><button class="btn small" data-act="discardDrawn">Ablegen</button>${pw ? '' : ''}</div>
+      <span class="cpile-label">Gezogen</span>
+      <div class="row"><button class="btn small" data-act="discardDrawn">Ablegen</button></div>
     </div>` : ''}
     ${v.revealed ? `<div class="cpile cround">
       <b>Runde ${v.round} aufgedeckt</b>
@@ -230,8 +237,7 @@ function renderMe() {
       <button class="btn small" data-act="passTurn">Zug weitergeben</button>
       <button class="btn small" data-act="penalty">Strafkarte</button>
       <button class="btn small" data-act="reveal">Alle aufdecken & zählen</button>`}
-    </div>
-    <p class="muted small-text chelp">Karte antippen für alle Möglichkeiten (anschauen, tauschen, aufdecken, ablegen) – oder Karten direkt ziehen: gezogene Karte auf eine deiner Karten = tauschen, Karte auf Karte = tauschen, Karte auf die Ablage = ablegen.</p>` : ''}`;
+    </div>` : ''}`;
 }
 
 // Leiste mit Möglichkeiten für die angetippte Karte

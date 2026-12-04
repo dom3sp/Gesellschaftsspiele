@@ -1001,22 +1001,37 @@ body.pdragging .pmeld.fits { border-color: var(--accent); background: rgba(255, 
 /* =====================================================================
    Verdeckte-Karten-Spiel (Tiefstapler)
    ===================================================================== */
-.cmain { padding: 12px 12px 24px; display: flex; flex-direction: column; gap: 14px; align-items: center; }
-.cmain > * { width: 100%; max-width: 980px; }
-.copps { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-.copp { --pc: #fff; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); border-top: 3px solid var(--pc); border-radius: 12px; padding: 8px 10px; min-width: 170px; }
+.cmain { padding: 10px 10px 24px; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+.cmain > * { width: 100%; max-width: 1150px; }
+/* Der Tisch: Mitspieler oben gegenüber, Stapel in der Mitte, eigene Karten groß unten */
+.cfelt {
+  --me: clamp(60px, min(19vw, 17vh), 150px);
+  --pile: clamp(56px, min(15vw, 13.5vh), 120px);
+  --opp: clamp(34px, min(12vw, 11vh), 92px);
+  display: flex; flex-direction: column; align-items: center; gap: clamp(10px, 2.2vh, 22px);
+  padding: clamp(10px, 2vh, 22px) clamp(8px, 2vw, 28px) clamp(12px, 2vh, 20px);
+  border-radius: 48px; border: 1px solid var(--line);
+  background: radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.28) 78%);
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.25);
+}
+.cfelt > section { width: 100%; }
+.copps { display: flex; flex-wrap: wrap; gap: 12px 18px; justify-content: center; align-items: flex-start; }
+.copps.n2 { --opp: clamp(30px, min(8.5vw, 10vh), 80px); }
+.copps.n3 { --opp: clamp(28px, min(6vw, 9vh), 70px); }
+.copps.n4 { --opp: clamp(26px, min(4.6vw, 8vh), 60px); }
+.copp { --pc: #fff; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); border-top: 3px solid var(--pc); border-radius: 12px; padding: 6px 10px 2px; margin-top: var(--lift, 0px); }
 .copp.cur { box-shadow: 0 0 0 2px rgba(255, 212, 59, 0.6); }
 .copp.off { opacity: 0.55; }
 .copp-head, .cme-head { --pc: #fff; display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
 .copp-head .spacer, .cme-head .spacer { flex: 1; }
 .tag.stop { background: #e03131; color: #fff; }
-.cgrid { display: grid; grid-template-columns: repeat(2, auto); gap: 8px; justify-content: center; }
-.cgrid.small { gap: 18px 8px; margin-bottom: 14px; }
-.cgrid.small .ccard { --cw: 46px; }
+.cgrid { display: grid; grid-template-columns: repeat(4, auto); gap: 8px; justify-content: center; }
+.cgrid.small { gap: 18px clamp(4px, 0.8vw, 8px); margin-bottom: 14px; }
+.cgrid.small .ccard { --cw: var(--opp); }
 .cslot { position: relative; cursor: pointer; border-radius: 10px; transition: transform 0.12s; touch-action: none; }
 .cslot:hover { transform: translateY(-3px); }
 .cslot.empty { width: var(--cw, 70px); aspect-ratio: 0.7; border: 2px dashed rgba(255, 255, 255, 0.25); cursor: default; }
-.cgrid.small .cslot.empty { --cw: 46px; }
+.cgrid.small .cslot.empty { --cw: var(--opp); }
 .cslot.sel .ccard { outline: 3px solid var(--accent); outline-offset: 2px; }
 .cslot.multi .ccard { outline: 3px solid #69db7c; outline-offset: 2px; }
 .cslot.pickable .ccard { box-shadow: 0 0 0 2px rgba(255, 212, 59, 0.6), 0 4px 10px rgba(0, 0, 0, 0.4); }
@@ -1043,11 +1058,11 @@ body.pdragging .pmeld.fits { border-color: var(--accent); background: rgba(255, 
 .ccard.slot { background: none; border: 2px dashed rgba(255, 255, 255, 0.35); box-shadow: none; }
 .cbadge { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: #4dabf7; color: #fff; font-size: 0.58rem; font-weight: 800; padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
 .ceyes { position: absolute; top: -10px; right: -8px; font-size: 0.9rem; }
-.ccenter { display: flex; gap: 22px; justify-content: center; align-items: flex-start; flex-wrap: wrap; background: rgba(0, 0, 0, 0.15); border: 1px dashed var(--line); border-radius: 18px; padding: 14px; }
+.ccenter { display: flex; gap: clamp(14px, 3vw, 36px); justify-content: center; align-items: flex-start; flex-wrap: wrap; padding: 4px; }
 .cpile { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .cpile-label { font-size: 0.8rem; color: var(--ink-soft); }
 .cstack { position: relative; cursor: pointer; touch-action: none; }
-.cstack .ccard { --cw: 84px; }
+.cstack .ccard { --cw: var(--pile); }
 .cstack.can .ccard { box-shadow: 0 0 0 3px rgba(255, 212, 59, 0.6), 0 6px 14px rgba(0, 0, 0, 0.45); }
 .cstack.drawn.sel .ccard { outline: 3px solid var(--accent); outline-offset: 2px; }
 .ccount { position: absolute; bottom: -8px; right: -8px; background: #fff; color: #1d2a22; font-size: 0.75rem; font-weight: 800; border-radius: 10px; padding: 1px 7px; }
@@ -1061,20 +1076,21 @@ body.pdragging .pmeld.fits { border-color: var(--accent); background: rgba(255, 
 .ctiny .ccard .cpw, .ctiny .ccard .ccorner { display: none; }
 .csum { margin-top: 18px; font-weight: 800; color: var(--accent); text-align: center; }
 .csum.big { font-size: 1.1rem; }
-.cme { background: rgba(0, 0, 0, 0.18); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
-.cme .cgrid { gap: 14px 12px; margin-bottom: 18px; }
-.cme .ccard { --cw: 88px; }
+.cme { border-top: 1px dashed var(--line); padding-top: clamp(8px, 1.6vh, 14px); }
+.cme-head { justify-content: center; }
+.cme .cgrid { gap: 18px clamp(6px, 1.4vw, 16px); margin-bottom: 18px; }
+.cme .cgrid .ccard, .cme .cgrid .cslot.empty { --cw: var(--me); }
 .cactions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
 .chelp { text-align: center; margin: 10px 0 0; }
 .cbar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 60; }
 .ccard.cghost { position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none; box-shadow: 0 16px 30px rgba(0, 0, 0, 0.5); }
 @media (max-width: 700px) {
-  .cmain { padding: 8px 6px 90px; gap: 10px; }
-  .copp { min-width: 0; flex: 1 1 140px; padding: 6px 8px; }
-  .cgrid.small .ccard, .cgrid.small .cslot.empty { --cw: 38px; }
-  .cstack .ccard { --cw: 66px; }
-  .cme .ccard { --cw: 74px; }
-  .ccenter { gap: 14px; padding: 10px; }
+  .cmain { padding: 6px 4px 90px; gap: 10px; }
+  .cfelt { border-radius: 26px; --me: clamp(56px, 20.5vw, 110px); }
+  .copp { padding: 5px 6px 0; margin-top: 0; }
+  .copps.n1 { --opp: clamp(34px, 12vw, 60px); }
+  .copps.n2, .copps.n3, .copps.n4 { --opp: clamp(26px, 9.2vw, 44px); }
+  .ccenter { gap: 14px; }
 }
 
 /* Tiefstapler: Tausch-Animation */
