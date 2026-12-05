@@ -8,6 +8,7 @@ import * as Phasen from './phasen.js';
 import * as Dog from './dog.js';
 import * as Cabo from './cabo.js';
 import * as Stich from './stich.js';
+import * as Stapel from './stapel.js';
 import { initDiceUI, render as renderDice, onDiceEvent } from './dice-ui.js';
 import { initCrossUI, render as renderCross, onCrossEvent } from './cross-ui.js';
 import { initKlecksUI, render as renderKlecks, onKlecksEvent } from './klecks-ui.js';
@@ -15,12 +16,14 @@ import { initPhasenUI, render as renderPhasen, onPhasenEvent } from './phasen-ui
 import { initDogUI, render as renderDog, onDogEvent } from './dog-ui.js';
 import { initCaboUI, render as renderCabo, onCaboEvent } from './cabo-ui.js';
 import { initStichUI, render as renderStich, onStichEvent } from './stich-ui.js';
+import { initStapelUI, render as renderStapel, onStapelEvent } from './stapel-ui.js';
 
 const { rid } = Cards;
 const $app = document.getElementById('app');
 // Kartenspiele und Würfelspiele haben je eigene Spiellogik mit gleicher Schnittstelle.
-const ENGINES = { dice: Dice, cross: Cross, klecks: Klecks, phasen: Phasen, dog: Dog, cabo: Cabo, stich: Stich };
-const NO_VARIANTS = new Set(['dog', 'cabo', 'stich']);
+const ENGINES = { dice: Dice, cross: Cross, klecks: Klecks, phasen: Phasen, dog: Dog, cabo: Cabo, stich: Stich, stapel: Stapel };
+// stapel: bisher nur Classic – sobald die Extreme-Version dazukommt, hier herausnehmen
+const NO_VARIANTS = new Set(['dog', 'cabo', 'stich', 'stapel']);
 const engine = (deck) => ENGINES[deck.type] || Cards;
 const hasVariants = (deck) => !!ENGINES[deck.type] && !NO_VARIANTS.has(deck.type);
 
@@ -407,6 +410,7 @@ function renderGame() {
   if (d.type === 'dog') return renderDog();
   if (d.type === 'cabo') return renderCabo();
   if (d.type === 'stich') return renderStich();
+  if (d.type === 'stapel') return renderStapel();
   let g = q('#game');
   if (!g) {
     $app.innerHTML = skeleton();
@@ -669,6 +673,7 @@ function showEvent(ev) {
   onDogEvent(ev);
   onCaboEvent(ev);
   onStichEvent(ev);
+  onStapelEvent(ev);
   if (ev.kind === 'undo') {
     toast(`↶ ${ev.name} hat zurückgenommen: ${ev.label}`);
   } else if (ev.kind === 'shout') {
@@ -887,6 +892,7 @@ initPhasenUI({ ui, act, copyLink, leave, openRename });
 initDogUI({ ui, act, copyLink, leave, openRename });
 initCaboUI({ ui, act, copyLink, leave, openRename });
 initStichUI({ ui, act, copyLink, leave, openRename });
+initStapelUI({ ui, act, copyLink, leave, openRename });
 
 // Nach Neuladen automatisch wieder in den Raum (gleicher Platz, gleiche Karten).
 const active = store.get('kt-active', 'session');

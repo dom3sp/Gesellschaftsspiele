@@ -1,0 +1,9 @@
+{
+  "type": "stapel",
+  "name": "Hochstapler",
+  "description": "Stapel in der Mitte von 1 bis 12 aufbauen und als Erster den eigenen Spielerstapel loswerden – mit Hilfsstapeln und Jokern.",
+  "tagline": "162 Karten · 1 bis 12 + Joker",
+  "minPlayers": 2,
+  "maxPlayers": 6,
+  "aspect": 0.7
+}
