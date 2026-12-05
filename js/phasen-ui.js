@@ -191,6 +191,41 @@ function renderTable() {
   </div>`;
 }
 
+// Classic: aktuelle Phase als eine Zeile auf dem Tisch
+function renderPhaseLine() {
+  const { v, meP } = info();
+  const el = q('#pphase');
+  if (!meP || !v.started || v.finished) { el.innerHTML = ''; return; }
+  const ph = PHASES_NOW()[Math.min(meP.phase, 10)];
+  el.innerHTML = `<span>Deine Phase ${Math.min(meP.phase, 10)}:</span> <b>${esc(ph.text)}</b>${meP.laid ? ' <em>✓ liegt aus</em>' : ''}`;
+}
+const actorP = () => { const v = C.ui.view; return v.players.find((p) => p.id === v.turn); };
+function tableLay() {
+  const { v, canAct } = info();
+  const a = actorP();
+  return !v.board && canAct && v.step === 'play' && a && !a.laid && a.phase <= 10;
+}
+// Classic: Felder zum Hineinziehen der Karten für die Phase
+function renderLayZone() {
+  const el = q('#playzone');
+  if (!lay || !tableLay()) { el.innerHTML = ''; return; }
+  const ph = PHASES_NOW()[actorP().phase];
+  const rows = ph.groups.map((g, gi) => {
+    const ids = lay.groups[gi];
+    const res = ids.length ? buildGroup(g, ids.map(handCard)) : null;
+    const ok = res && !res.error;
+    return `<div class="plz${ok ? ' ok' : ''}${sel.size ? ' can' : ''}" data-laygroup="${gi}">
+      <div class="plz-head"><b>${esc(groupLabel(g))}</b>${ok ? '<span class="okmark">✓</span>' : ''}</div>
+      <div class="plz-cards">${ids.map((id) => cardHtml(handCard(id), { tag: 'button', attr: ` data-unlay="${id}"` })).join('')}</div>
+      ${res && res.error ? `<div class="plg-err">${esc(res.error)}</div>` : ''}
+    </div>`;
+  }).join('');
+  const allOk = ph.groups.every((g, gi) => lay.groups[gi].length && !buildGroup(g, lay.groups[gi].map(handCard)).error);
+  const any = lay.groups.some((gr) => gr.length);
+  el.innerHTML = `<div class="plz-groups">${rows}</div>
+    ${any ? `<div class="tray-actions plz-actions"><button class="btn primary" data-act="layDo"${allOk ? '' : ' disabled'}>✓ Phase auslegen</button><button class="btn ghost small" data-act="layClear">Alle zurück auf die Hand</button></div>` : ''}`;
+}
+
 // ---------- Hilfen ----------
 function info() {
   const v = C.ui.view;
@@ -245,7 +280,7 @@ function sortedHand() {
 function skeleton(boardMode) {
   const left = boardMode
     ? '<section class="pleft"><div id="pboardWrap" class="pboard-wrap"></div></section>'
-    : '<section class="pleft ptable-wrap"><div id="ptable" class="ptable"></div><div id="pmelds" class="pmelds"></div></section>';
+    : '<section class="pleft ptable-wrap"><div id="ptable" class="ptable"></div><div id="pphase" class="pphase"></div><div id="playzone" class="playzone"></div><div id="pmelds" class="pmelds"></div></section>';
   return `
   <div id="game" class="game phasen-game ${boardMode ? 'p-brett' : 'p-karten'}">
     <header class="topbar">
@@ -292,6 +327,10 @@ export function render() {
     if (v.step !== 'play' || !lastKey.includes(':play')) lay = null;
     lastKey = key;
   }
+  // Classic: solange die Phase noch nicht liegt, sind die Auslege-Felder auf dem Tisch immer offen
+  if (!boardMode) {
+    if (tableLay()) { if (!lay) lay = { groups: PHASES_NOW()[actorP().phase].groups.map(() => []) }; } else lay = null;
+  }
   for (const id of [...sel]) if (!handCard(id)) sel.delete(id);
   if (lay) lay.groups = lay.groups.map((gr) => gr.filter((id) => handCard(id)));
 
@@ -302,7 +341,7 @@ export function render() {
   undoBtn.disabled = !v.undo;
   undoBtn.title = v.undo ? `Zurücknehmen: ${v.undo}` : 'Du hast gerade nichts zum Zurücknehmen';
 
-  if (boardMode) renderBoard(); else renderTable();
+  if (boardMode) renderBoard(); else { renderTable(); renderPhaseLine(); renderLayZone(); }
   renderPanel();
   renderOthers();
   renderMelds();
@@ -420,7 +459,10 @@ function renderPanel() {
     }
   } else if (v.step === 'play') {
     const me = v.players.find((p) => p.id === turnP.id);
-    if (lay) body = layPanel(me);
+    if (!v.board) {
+      body = `<p class="tray-hint">Jetzt: Karten in die Phase-Felder ziehen oder anlegen – danach eine Karte auf die Ablage ziehen.</p>
+      <div class="tray-actions"><button class="btn" data-act="discard"${sel.size === 1 ? '' : ' disabled'}>${sel.size === 1 ? 'Ausgewählte Karte abwerfen' : 'Zum Abwerfen 1 Karte wählen'}</button></div>`;
+    } else if (lay) body = layPanel(me);
     else {
       body = `<p class="tray-hint">${v.board ? 'Schritt 2' : 'Jetzt'}: Phase auslegen oder anlegen (freiwillig) – ${v.board ? 'Schritt 3' : 'danach'}: eine Karte abwerfen.</p>
       <div class="tray-actions">
@@ -431,7 +473,7 @@ function renderPanel() {
       ${me.laid ? '<p class="tray-hint small">Anlegen per Tippen: Karte unten antippen, dann auf eine Auslage tippen.</p>' : ''}`;
     }
   }
-  el.innerHTML = head + proxy + body + myPhase;
+  el.innerHTML = head + proxy + body + (v.board ? myPhase : '');
 }
 let orangeDir = 1;
 
@@ -473,7 +515,7 @@ function renderOthers() {
 function renderMelds() {
   const { v, canAct, turnP } = info();
   const el = q('#pmelds');
-  if (!v.melds.length) { el.innerHTML = v.board ? '' : '<p class="ptable-empty">Hier liegen gleich die ausgelegten Phasen.</p>'; return; }
+  if (!v.melds.length) { el.innerHTML = ''; return; }
   const actor = turnP ? v.players.find((p) => p.id === turnP.id) : null;
   const canAppend = canAct && v.step === 'play' && actor && actor.laid && sel.size === 1 && !lay;
   const owners = [...new Set(v.melds.map((m) => m.owner))];
@@ -545,6 +587,7 @@ function onAct(name) {
       return render();
     }
     case 'layCancel': lay = null; return render();
+    case 'layClear': if (lay) lay.groups = lay.groups.map(() => []); return render();
     case 'layDo': { const groups = lay.groups; lay = null; sel.clear(); return C.act({ type: 'lay', groups }); }
     case 'keep': { const ids = [...sel]; sel.clear(); return C.act({ type: 'keep', cids: ids }); }
     case 'sort': sortBy = sortBy === 'num' ? 'col' : 'num'; return renderHand();
@@ -626,6 +669,8 @@ function bind(g) {
     if (ka) return C.act({ type: 'keep', for: ka.dataset.keepauto, auto: true });
     const add = t.closest('[data-addto]');
     if (add && lay) { const gi = Number(add.dataset.addto); lay.groups[gi].push(...sel); sel.clear(); return render(); }
+    const lg = t.closest('[data-laygroup]');
+    if (lg && lay && sel.size && !t.closest('[data-unlay]')) { addToLay(Number(lg.dataset.laygroup), [...sel]); sel.clear(); return render(); }
     const un = t.closest('[data-unlay]');
     if (un && lay) { lay.groups = lay.groups.map((gr) => gr.filter((id) => id !== un.dataset.unlay)); return render(); }
     const meld = t.closest('[data-meld]');
@@ -649,12 +694,16 @@ function bind(g) {
 const drag = { el: null, id: null, x0: 0, y0: 0, pid: null, on: false, ghost: null, hot: null, justDropped: false };
 function canDiscard() {
   const { v, canAct } = info();
-  return canAct && v.step === 'play' && !lay;
+  return canAct && v.step === 'play' && (!lay || !v.board);
+}
+function addToLay(gi, ids) {
+  lay.groups = lay.groups.map((gr) => gr.filter((id) => !ids.includes(id)));
+  lay.groups[gi].push(...ids);
 }
 function dropAt(x, y) {
   const el = document.elementFromPoint(x, y);
   if (!el) return null;
-  return el.closest('[data-drop="discard"]') || el.closest('[data-meld]');
+  return el.closest('[data-drop="discard"]') || el.closest('[data-meld]') || el.closest('[data-laygroup]');
 }
 function onDown(e) {
   if (e.button !== undefined && e.button !== 0) return;
@@ -709,7 +758,8 @@ function endDrag(e, cancelled) {
   const t = dropAt(e.clientX, e.clientY);
   if (!t) { render(); return; }
   sel.delete(d.id);
-  if (t.dataset.drop === 'discard') doDiscard(d.id);
+  if (t.dataset.laygroup != null) { addToLay(Number(t.dataset.laygroup), [d.id]); render(); }
+  else if (t.dataset.drop === 'discard') doDiscard(d.id);
   else C.act({ type: 'append', cid: d.id, meld: t.dataset.meld });
 }
 window.addEventListener('pointermove', onMove, { passive: false });

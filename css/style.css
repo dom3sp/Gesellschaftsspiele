@@ -778,6 +778,26 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 .pc.can { cursor: pointer; box-shadow: 0 0 0 3px var(--accent), 0 6px 14px rgba(0, 0, 0, 0.4); }
 .pc.can:hover { transform: translateY(-3px); }
 .ptable-empty { text-align: center; color: var(--ink-soft); margin: 20px 0; }
+/* Classic: Phase-Zeile + Felder zum Auslegen auf dem Tisch */
+.pphase { text-align: center; font-size: 1.15rem; padding: 4px 0; }
+.pphase span { color: var(--ink-soft); }
+.pphase em { color: #8ce99a; font-style: normal; font-weight: 700; }
+.playzone:empty { display: none; }
+.plz-groups { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.plz { flex: 1 1 240px; max-width: 460px; min-height: 140px; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 2px dashed rgba(255, 255, 255, 0.3); border-radius: 14px; background: rgba(0, 0, 0, 0.14); transition: border-color 0.15s, background 0.15s; }
+.plz.can { border-color: rgba(255, 212, 59, 0.5); cursor: pointer; }
+.plz.ok { border-style: solid; border-color: #69db7c; }
+.plz.drop-hot { border-color: var(--accent) !important; background: rgba(255, 212, 59, 0.18); }
+.plz-head { display: flex; justify-content: space-between; align-items: center; }
+.plz-cards { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; align-content: flex-start; }
+.plz-cards .pc { cursor: pointer; }
+.plz-actions { justify-content: center; margin-top: 10px; }
+@media (max-width: 700px) {
+  .pphase { font-size: 1rem; }
+  .plz-groups { gap: 8px; }
+  .plz { flex-basis: 140px; min-height: 96px; padding: 6px 8px; }
+  .plz-cards { gap: 4px; }
+}
 .p-karten .pmelds .pmeldrow { background: rgba(0, 0, 0, 0.18); }
 .psum { width: 100%; border-collapse: collapse; margin: 6px 0 10px; }
 .psum th, .psum td { padding: 6px 8px; text-align: left; border-bottom: 1px solid rgba(0, 0, 0, 0.1); }
