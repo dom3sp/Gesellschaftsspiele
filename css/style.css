@@ -1340,7 +1340,7 @@ button.sk.can:hover { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--a
   padding: clamp(14px, 3vh, 28px) clamp(26px, 5vw, 60px); border-radius: 999px;
   border: 2px solid rgba(255, 255, 255, 0.12); background: radial-gradient(circle, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.26));
 }
-.hsbuilds { display: flex; gap: clamp(8px, 2vw, 22px); }
+.hsbuilds { display: flex; align-items: flex-start; gap: clamp(8px, 2vw, 22px); }
 .hsbuild { position: relative; border-radius: 12px; cursor: pointer; }
 .hsbuild .hsk { --hw: var(--bld); }
 .hsbuild.ok .hsk { box-shadow: 0 0 0 3px #69db7c, 0 6px 14px rgba(0, 0, 0, 0.4); }
@@ -1350,8 +1350,14 @@ button.sk.can:hover { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--a
 .hsbuild.hspop .hsk { animation: hspop 0.35s ease; }
 @keyframes hspop { 40% { transform: scale(1.1); } }
 .hsneed { position: absolute; left: 0; right: 0; bottom: -17px; text-align: center; font-size: 0.7rem; color: var(--ink-soft); font-weight: 700; }
-.hsdraw { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700; margin-top: 10px; }
-.hsminiback { width: 14px; height: 20px; border-radius: 3px; border: 1.5px solid #fff; background: linear-gradient(135deg, #c92a2a, #e8590c); }
+.hsdrawpile { position: relative; display: flex; flex-direction: column; align-items: center; border-radius: 12px; }
+.hsdrawpile .hsk { --hw: calc(var(--bld) * 0.85); box-shadow: 2px 2px 0 #fff, 4px 4px 0 rgba(0, 0, 0, 0.3), 0 6px 12px rgba(0, 0, 0, 0.35); }
+.hsdrawpile.must { cursor: pointer; }
+.hsdrawpile.must .hsk { animation: hsglow 1.2s ease-in-out infinite; }
+@keyframes hsglow { 50% { box-shadow: 2px 2px 0 #fff, 0 0 0 4px var(--accent), 0 0 18px var(--accent); transform: translateY(-3px); } }
+.hsdrawpile.hspop .hsk { animation: hspop 0.35s ease; }
+.hsdrawpile .hslabel { margin-top: 4px; }
+.hssep { width: 1px; align-self: stretch; background: rgba(255, 255, 255, 0.15); margin: 0 clamp(2px, 1vw, 8px); }
 .hs-donefx { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 900; font-size: 1.3rem; color: #fff; background: rgba(105, 219, 124, 0.85); border-radius: 10px; animation: hsdone 1.3s ease forwards; pointer-events: none; }
 @keyframes hsdone { 0% { opacity: 0; transform: scale(0.7); } 20% { opacity: 1; transform: scale(1.1); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.2); } }
 

@@ -1,6 +1,6 @@
 // Aufbau-Stapel-Spiel ("Hochstapler") – Zustand, läuft nur beim Host.
 // Bewusst schlanke Engine: austeilen, Karten auf die 4 Stapel in der Mitte legen (1 → 12),
-// eigene Hilfsstapel, Hand automatisch auf 5 auffüllen, Zug weitergeben, Zurück.
+// eigene Hilfsstapel, vom Nachziehstapel auf 5 auffüllen, Zug weitergeben, Zurück.
 // Geprüft wird nur das Nötigste: auf einen Mittelstapel passt die nächste Zahl oder ein Joker.
 
 import { rid } from './game.js';
@@ -22,8 +22,8 @@ export const RULES = [
   'Ziel: Als Erster den eigenen Spielerstapel komplett abbauen. Von ihm liegt immer die oberste Karte offen.',
   'In der Mitte gibt es bis zu 4 Stapel. Jeder beginnt mit einer 1 (oder einem Joker) und wird aufsteigend bis 12 gebaut. Liegt die 12, ist der Stapel fertig und verschwindet.',
   'Ein Joker (★) zählt als jede beliebige Zahl.',
-  'Wer dran ist, füllt seine Hand automatisch auf 5 Karten auf. Dann darf er beliebig viele Karten in die Mitte legen – von der Hand, von der Spielerstapel-Spitze oder von der Spitze eines eigenen Hilfsstapels.',
-  'Wer alle 5 Handkarten in der Mitte loswird, bekommt sofort 5 neue und spielt weiter.',
+  'Wer dran ist, zieht zuerst vom Nachziehstapel (Stapel in der Mitte antippen), bis er 5 Handkarten hat. Dann darf er beliebig viele Karten in die Mitte legen – von der Hand, von der Spielerstapel-Spitze oder von der Spitze eines eigenen Hilfsstapels.',
+  'Wer alle Handkarten in der Mitte loswird, zieht sofort 5 neue und spielt weiter.',
   'Der Zug endet, indem man eine Handkarte auf einen der 4 eigenen Hilfsstapel legt. Dort ist jede Zahl erlaubt, aber nur die oberste Karte ist spielbar.',
   'Von Spielerstapel und Hilfsstapeln darf man nur in die Mitte legen – nie auf die Hand oder auf einen anderen Hilfsstapel.',
   'Spielerstapel: 30 Karten bei 2–4 Spielern, 20 Karten bei 5–6 Spielern (vor dem Austeilen frei wählbar). Ist der Nachziehstapel leer, werden die fertigen Mittelstapel neu gemischt.',
@@ -41,7 +41,7 @@ export function createState(deck, deckId, variant) {
   const s = {
     kind: 'stapel', deckId, variant: VARIANTS[variant] ? variant : 'classic',
     started: false, finished: false, game: 1, seq: 0,
-    players: [], cards: {}, phase: 'setup', stockSize: null, starter: -1, turn: null, winner: null,
+    players: [], cards: {}, drew: false, phase: 'setup', stockSize: null, starter: -1, turn: null, winner: null,
     draw: [], done: [], build: [[], [], [], []], stock: {}, hands: {}, side: {}, seats: [],
     log: [], undo: [],
   };
@@ -99,8 +99,12 @@ function nextTurn(s) {
   if (!seats.length) { s.turn = null; return; }
   const i = seats.indexOf(s.turn);
   s.turn = seats[(i + 1) % seats.length];
-  const got = refill(s, s.turn);
-  log(s, `${P(s, s.turn).name} ist dran${got ? ` und zieht ${got} ${got === 1 ? 'Karte' : 'Karten'}` : ''}`);
+  s.drew = false;
+  log(s, `${P(s, s.turn).name} ist dran`);
+}
+// Muss der Spieler am Zug erst nachziehen? (Hand unter 5 und noch nicht gezogen)
+function mustDraw(s, pid) {
+  return s.phase === 'play' && s.turn === pid && !s.drew && (s.hands[pid] || []).length < HAND && (s.draw.length + s.done.length) > 0;
 }
 
 function deal(s, size) {
@@ -122,12 +126,12 @@ function deal(s, size) {
   s.starter = ((s.starter ?? -1) + 1) % n;
   s.turn = s.players[s.starter].id;
   s.phase = 'play';
-  refill(s, s.turn);
+  s.drew = false;
   log(s, `Spiel ${s.game}: jeder bekommt ${size} Karten als Spielerstapel – ${P(s, s.turn).name} fängt an`);
 }
 
 // ---------- Zurück ----------
-const SNAP = ['phase', 'stockSize', 'starter', 'turn', 'winner', 'draw', 'done', 'build', 'stock', 'hands', 'side', 'seats', 'finished', 'game'];
+const SNAP = ['phase', 'drew', 'stockSize', 'starter', 'turn', 'winner', 'draw', 'done', 'build', 'stock', 'hands', 'side', 'seats', 'finished', 'game'];
 function snapshot(s) {
   const o = {};
   for (const k of SNAP) o[k] = s[k];
@@ -193,9 +197,21 @@ function applyInner(s, deck, pid, a, events) {
       break;
     }
 
+    // Vom Nachziehstapel auf 5 Handkarten auffüllen
+    case 'draw': {
+      needTurn();
+      if (!mustDraw(s, pid)) throw fail(s.hands[pid].length >= HAND ? 'Du hast schon 5 Handkarten.' : (s.draw.length + s.done.length) ? 'Du hast schon gezogen.' : 'Es gibt keine Karten mehr zum Ziehen.');
+      const got = refill(s, pid);
+      s.drew = true;
+      log(s, `${N} zieht ${got} ${got === 1 ? 'Karte' : 'Karten'}`);
+      events.push({ kind: 'spDraw', pid });
+      break;
+    }
+
     // Karte in die Mitte: von der Hand, vom Spielerstapel oder von einem Hilfsstapel
     case 'play': {
       needTurn();
+      if (mustDraw(s, pid)) throw fail('Zieh zuerst vom Nachziehstapel.');
       const bi = Number(a.to);
       const pile = s.build[bi];
       if (!pile) throw fail('Diesen Stapel gibt es nicht.');
@@ -238,8 +254,8 @@ function applyInner(s, deck, pid, a, events) {
         break;
       }
       if (!s.hands[pid].length) {
-        const got = refill(s, pid);
-        if (got) log(s, `${N} hat alle Handkarten gelegt und zieht ${got} neue`);
+        s.drew = false;
+        log(s, `${N} hat alle Handkarten gelegt und darf 5 neue ziehen`);
       }
       break;
     }
@@ -247,6 +263,7 @@ function applyInner(s, deck, pid, a, events) {
     // Zug beenden: Handkarte auf einen eigenen Hilfsstapel
     case 'discard': {
       needTurn();
+      if (mustDraw(s, pid)) throw fail('Zieh zuerst vom Nachziehstapel.');
       const h = s.hands[pid];
       const i = h.indexOf(a.cid);
       if (i < 0) throw fail('Diese Karte ist nicht (mehr) auf deiner Hand.');
@@ -277,7 +294,7 @@ function applyInner(s, deck, pid, a, events) {
       if (s.phase === 'play' && !me.host) throw fail('Ein laufendes Spiel kann nur der Host abbrechen.');
       s.game++;
       s.phase = 'setup';
-      s.turn = null; s.winner = null; s.finished = false;
+      s.turn = null; s.winner = null; s.finished = false; s.drew = false;
       s.draw = []; s.done = []; s.build = [[], [], [], []]; s.seats = [];
       for (const p of s.players) emptySeat(s, p.id);
       log(s, `${N} startet Spiel ${s.game}`);
@@ -346,6 +363,7 @@ export function viewFor(s, deck, pid) {
     })),
     build: s.build.map((pl) => ({ count: pl.length, top: card(last(pl)) })),
     drawCount: s.draw.length,
+    mustDraw: mustDraw(s, pid),
     doneCount: s.done.length,
     hand: (s.hands[pid] || []).map(card),
     log: s.log.slice(-60),

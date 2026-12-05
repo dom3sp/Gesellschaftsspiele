@@ -13,7 +13,7 @@ let stockPick = null;  // gewählte Größe des Spielerstapels vor dem Austeilen
 export function onStapelEvent(ev) {
   if (ev.kind === 'spDone') setTimeout(() => doneFx(ev.to), 30);
   if (ev.kind === 'spPlay') setTimeout(() => pop(`[data-build="${ev.to}"]`), 30);
-  if (ev.kind === 'spTurn' && C && C.ui.view && ev.pid === C.ui.view.me) toast('Du bist dran!');
+  if (ev.kind === 'spTurn' && C && C.ui.view && ev.pid === C.ui.view.me) toast('Du bist dran – erst ziehen!');
 }
 function pop(selector) {
   const el = q(selector);
@@ -170,9 +170,12 @@ function renderCenter() {
     const inner = pl.top ? cardHtml(pl.top, { as: pl.top.j ? pl.count : null }) : slotHtml();
     return `<div class="hsbuild${ok ? ' ok' : ''}${myTurn && c && !ok ? ' no' : ''}" data-build="${i}">${inner}${pl.count ? `<span class="hsneed">${pl.count < 12 ? `→ ${pl.count + 1}` : ''}</span>` : ''}</div>`;
   }).join('');
+  const left = v.drawCount + v.doneCount;
+  const drawPile = `<div class="hsdrawpile${v.mustDraw ? ' must' : ''}"${v.mustDraw ? ' data-act="draw"' : ''} title="Nachziehstapel">
+      ${left ? cardHtml(null) : slotHtml()}<span class="hscount">${v.drawCount}</span>
+      <small class="hslabel">Ziehen</small></div>`;
   el.innerHTML = `<div class="hscircle">
-      <div class="hsbuilds">${slots}</div>
-      <div class="hsdraw"><span class="hsminiback"></span>${v.drawCount}<span class="muted">· fertig ${v.doneCount}</span></div>
+      <div class="hsbuilds">${drawPile}<span class="hssep"></span>${slots}</div>
     </div>`;
 }
 
@@ -280,6 +283,7 @@ function onAct(name, el) {
     case 'deal': stockPick = Number(el.dataset.n); return C.act({ type: 'deal', size: stockPick });
     case 'again': return C.act({ type: 'newGame' });
     case 'skipTurn': return C.act({ type: 'skipTurn' });
+    case 'draw': sel = null; return C.act({ type: 'draw' });
   }
   void v;
 }
@@ -295,7 +299,7 @@ function openMenu() {
 }
 function showRules() {
   modal(`<h2>Spielregeln: ${esc(C.ui.deck.name)}</h2><ul class="rules">${RULES.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
-    <p class="muted small-text">Die Website prüft nur, ob eine Karte auf einen Mittelstapel passt, und zieht die Handkarten automatisch nach. Vertan? „↶ Zurück“.</p>
+    <p class="muted small-text">Die Website prüft nur, ob eine Karte auf einen Mittelstapel passt, und dass erst gezogen wird. Vertan? „↶ Zurück“.</p>
     <div class="row end"><button class="btn primary" data-close>OK</button></div>`);
 }
 function showCards() {
@@ -325,6 +329,7 @@ function bind(g) {
     const side = t.closest('[data-side]');
     if (side && sel && sel.from === 'hand') return discardTo(sel, Number(side.dataset.side));
     const src = t.closest('[data-src]');
+    if (src && v.mustDraw) { toast('Zieh zuerst vom Nachziehstapel.'); return pop('.hsdrawpile'); }
     if (src) {
       const s = srcFrom(src.dataset.src);
       sel = sameSrc(sel, s) ? null : s;
@@ -341,6 +346,7 @@ function onDown(e) {
   if (e.button !== undefined && e.button !== 0) return;
   const el = e.target.closest('#hsme [data-src]');
   if (!el || !info().myTurn) return;
+  if (info().v.mustDraw) return;
   const card = el.querySelector('.hsfan-card:last-child .hsk') || el.querySelector('.hsk');
   Object.assign(drag, { el: card, src: srcFrom(el.dataset.src), x0: e.clientX, y0: e.clientY, pid: e.pointerId, on: false, hot: null });
 }
