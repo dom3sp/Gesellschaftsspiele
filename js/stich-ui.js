@@ -24,7 +24,7 @@ function flash(sel0) {
 // ---------- Karten ----------
 const FACE_IMG = 'decks/kaperfahrt/cards/';
 export function cardHtml(c, opts = {}) {
-  if (!c) return `<div class="sk back${opts.cls ? ` ${opts.cls}` : ''}"><span>☠️</span></div>`;
+  if (!c) return `<div class="sk back${opts.cls ? ` ${opts.cls}` : ''}"></div>`;
   const tag = opts.tag || 'div';
   const attr = opts.attr || '';
   const cls = ['sk', 'img', c.k === 'suit' ? `sk-${c.c}` : `sk-${c.k}`];
