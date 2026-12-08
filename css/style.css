@@ -1244,6 +1244,12 @@ body.pdragging .pmeld.fits { border-color: var(--accent); background: rgba(255, 
 /* deine Hand: groß, in einer Linie */
 .shand { --sw: clamp(66px, 9vw, 100px); }
 .shand-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 6px 0 4px; }
+/* Mit Maus: Handkarte unter dem Zeiger vergrößern, damit Zahl und Bild gut lesbar sind */
+@media (hover: hover) and (pointer: fine) {
+  .shand-row .sk { transform-origin: 50% 100%; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+  .shand-row .sk:hover, .shand-row button.sk.can:hover { position: relative; z-index: 20; transform: scale(1.8); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55); }
+  .shand-row button.sk.can:hover { box-shadow: 0 0 0 2px var(--accent), 0 14px 30px rgba(0, 0, 0, 0.55); }
+}
 .sblock-d summary { cursor: pointer; display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; }
 .sblock { background: rgba(0, 0, 0, 0.2); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
 .sblock-scroll { overflow-x: auto; }
