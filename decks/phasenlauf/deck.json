@@ -1,5 +1,6 @@
 {
   "type": "phasen",
+  "tile": "kachel.jpg",
   "name": "Phase",
   "description": "Die 10 Phasen als Erster schaffen – als Classic-Kartenspiel oder als Brettspiel mit Würfeln und Aktionsfeldern.",
   "tagline": "Classic oder Brettspiel",

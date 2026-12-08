@@ -22,23 +22,19 @@ function flash(sel0) {
 }
 
 // ---------- Karten ----------
+const FACE_IMG = 'decks/kaperfahrt/cards/';
 export function cardHtml(c, opts = {}) {
   if (!c) return `<div class="sk back${opts.cls ? ` ${opts.cls}` : ''}"><span>☠️</span></div>`;
   const tag = opts.tag || 'div';
   const attr = opts.attr || '';
-  const cls = ['sk', c.k === 'suit' ? `sk-${c.c}` : `sk-${c.k}`];
+  const cls = ['sk', 'img', c.k === 'suit' ? `sk-${c.c}` : `sk-${c.k}`];
   if (opts.can) cls.push('can');
   if (opts.cls) cls.push(opts.cls);
-  let inner;
-  if (c.k === 'suit') {
-    const s = SUITS[c.c];
-    inner = `<span class="skn">${c.n}</span><span class="skc">${c.n}</span><span class="ski">${s.icon}</span><span class="skl">${esc(s.name)}</span>`;
-  } else {
-    const d = SPECIAL[c.k];
-    const as = c.k === 'tigress' && c.as ? `<span class="skas">als ${c.as === 'pirate' ? 'Pirat' : 'Flucht'}</span>` : '';
-    inner = `<span class="ski big">${d.icon}</span><span class="skl">${esc(d.name)}</span>${as}`;
-  }
-  return `<${tag} class="${cls.join(' ')}"${attr} title="${esc(cardLabel(c, c.as))}">${inner}</${tag}>`;
+  // Gemalte Kartenbilder: Farbkarten g1…b14, Sonderkarten pirate1…5, escape1…5, mermaid1–2, tigress, king
+  const many = SPECIAL[c.k] && SPECIAL[c.k].count > 1;
+  const file = c.k === 'suit' ? `${c.c}${c.n}` : many ? `${c.k}${Math.min(c.i || 1, SPECIAL[c.k].count)}` : c.k;
+  const as = c.k === 'tigress' && c.as ? `<span class="skas">als ${c.as === 'pirate' ? 'Pirat' : 'Flucht'}</span>` : '';
+  return `<${tag} class="${cls.join(' ')}"${attr} style="background-image:url('${FACE_IMG}${file}.jpg')" role="img" aria-label="${esc(cardLabel(c, c.as))}" title="${esc(cardLabel(c, c.as))}">${as}</${tag}>`;
 }
 
 // ---------- Aufbau ----------

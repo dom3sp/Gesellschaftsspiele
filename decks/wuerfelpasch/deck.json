@@ -1,5 +1,6 @@
 {
   "type": "dice",
+  "tile": "kachel.jpg",
   "name": "Pasch",
   "description": "Würfeln, behalten, eintragen – mit Spielblock, der automatisch mitrechnet.",
   "minPlayers": 1,

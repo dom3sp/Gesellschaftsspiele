@@ -64,7 +64,7 @@ export function createState(deck, deckId) {
   };
   const add = (card) => { let id; do id = rid(5); while (s.cards[id]); s.cards[id] = card; };
   for (const c of Object.keys(SUITS)) for (let n = 1; n <= 14; n++) add({ k: 'suit', c, n });
-  for (const [k, d] of Object.entries(SPECIAL)) for (let i = 0; i < d.count; i++) add({ k });
+  for (const [k, d] of Object.entries(SPECIAL)) for (let i = 0; i < d.count; i++) add({ k, i: i + 1 }); // i = welches Bild (Pirat 1–5 …)
   return s;
 }
 

@@ -1,5 +1,6 @@
 {
   "type": "cross",
+  "tile": "kachel.jpg",
   "name": "Kreuz & Quer",
   "description": "Würfeln und auf dem eigenen Zettel ankreuzen – alle spielen bei jedem Wurf mit.",
   "minPlayers": 1,

@@ -1282,6 +1282,7 @@ button.sk.can:hover { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--a
 .sk-mermaid { --sc: #fff; background: #0c8599; border-color: #fff; }
 .sk-tigress { --sc: #fff; background: #e8590c; border-color: #fff; }
 .sk-king { --sc: #ffd43b; background: #1a1b1e; border-color: #ffd43b; }
+.sk.img { background: #ececec center / cover no-repeat; border: 1px solid rgba(0, 0, 0, 0.35); justify-content: flex-end; }
 .sk.back { background: repeating-linear-gradient(45deg, #1c3d5a 0 7px, #24527a 7px 14px); border-color: #fff; }
 .sk.back span { font-size: calc(var(--sw) * 0.4); }
 .sk.slot { background: none; border: 2px dashed rgba(255, 255, 255, 0.3); box-shadow: none; }
