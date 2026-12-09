@@ -1,4 +1,5 @@
 {
+  "tile": "kachel.jpg",
   "name": "Uno",
   "description": "Farbe oder Zahl bedienen – wer zuerst alle Karten los ist, gewinnt.",
   "minPlayers": 2,
