@@ -177,12 +177,7 @@ function renderBoard() {
   marks.dataset.count = show.length;
   // Ablagestapel in der Mitte
   const top = v.discardTop;
-  const dealerP = v.players.find((p) => p.id === v.dealer);
-  let dealerMark = '';
-  if (dealerP && v.started) {
-    const [mx, my] = HOME_XY[dealerP.seat][4]; // freier Platz am Ende der Zwingerreihe
-    dealerMark = `<g class="ddealer" transform="translate(${mx.toFixed(2)} ${my.toFixed(2)})"><rect x="-4.2" y="-1.9" width="8.4" height="3.8" rx="1.9"/><text y="1.05" text-anchor="middle">gibt</text></g>`;
-  }
+  // Wer austeilt, steht in der Spielerliste ("teilt aus") – nicht auf dem Brett.
   q('#dpile').innerHTML = `<g transform="translate(50 50) rotate(-30)">
       ${v.roundNo ? `<text y="-9.3" text-anchor="middle" class="dround">Runde ${v.roundNo} · ${v.dealCount} Karten</text>` : ''}
       <g id="ddeck"><rect x="-9.6" y="-6.6" width="8.8" height="12.6" rx="1.2" class="dback"/><rect x="-8.6" y="-5.6" width="6.8" height="10.6" rx="0.8" class="dbackin"/><text x="-5.2" y="1.6" text-anchor="middle" class="dbacktxt">🐾</text></g>
@@ -190,7 +185,7 @@ function renderBoard() {
       <g id="ddisc">${top ? `<rect x="0.8" y="-6.6" width="8.8" height="12.6" rx="1.2" class="dcard ${CARDS[top].red ? 'red' : 'blue'}"/>${top === 'A' ? '<text x="5.2" y="-1.6" text-anchor="middle" class="dcardtxt ace">1</text><text x="5.2" y="0.9" text-anchor="middle" class="dacesub">oder</text><text x="5.2" y="4.4" text-anchor="middle" class="dcardtxt ace">11</text>' : `<text x="5.2" y="1.9" text-anchor="middle" class="dcardtxt">${esc(CARDS[top].short)}</text>`}`
         : '<rect x="0.8" y="-6.6" width="8.8" height="12.6" rx="1.2" class="dslot"/>'}</g>
       <text x="5.2" y="9.6" text-anchor="middle" class="dcount">${v.discardCount}</text>
-    </g>${dealerMark}`;
+    </g>`;
   void ctx; void actor;
 }
 
