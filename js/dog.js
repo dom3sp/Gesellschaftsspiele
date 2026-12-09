@@ -24,22 +24,25 @@ export const COLORS = [
 export const SEATS = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5] };
 export const DEAL = [6, 5, 4, 3, 2];
 export const CARDS = {
-  A: { name: 'Ass', red: true, short: 'A', text: 'Start – oder 1 bzw. 11 Felder vor' },
+  A: { name: '1/11', red: true, short: '1/11', text: 'Start – oder 1 bzw. 11 Felder vor' },
   2: { name: '2', short: '2', text: '2 Felder vor' },
   3: { name: '3', short: '3', text: '3 Felder vor' },
   4: { name: '4 ±', red: true, short: '4±', text: '4 Felder vor oder zurück' },
   5: { name: '5', short: '5', text: '5 Felder vor' },
   6: { name: '6', short: '6', text: '6 Felder vor' },
-  7: { name: '7', red: true, short: '7', text: '7 Schritte – beliebig auf eigene Figuren aufteilbar. Überholte Figuren sind verbrannt!' },
+  7: { name: '1–7', red: true, short: '1–7', text: '7 Schritte – beliebig auf eigene Figuren aufteilbar. Überholte Figuren sind verbrannt!' },
   8: { name: '8', short: '8', text: '8 Felder vor' },
   9: { name: '9', short: '9', text: '9 Felder vor' },
   10: { name: '10', short: '10', text: '10 Felder vor' },
   12: { name: '12', short: '12', text: '12 Felder vor' },
-  K: { name: 'König', red: true, short: 'K', text: 'Start – oder 13 Felder vor' },
+  K: { name: '13', red: true, short: '13', text: 'Start – oder 13 Felder vor' },
   T: { name: 'Tausch', red: true, short: '⇄', text: 'Eine eigene Figur mit einer fremden tauschen (nicht geschützte, nicht im Ziel)' },
-  J: { name: 'Joker', red: true, short: '?', text: 'Gilt als jede andere Karte' },
+  C: { name: 'Kopie', red: true, short: '=', text: 'Gilt als die zuletzt ausgespielte Karte' },
+  M: { name: 'Magnet', red: true, short: '⇥', text: 'Eine Figur vorwärts bis direkt hinter die nächste Figur ziehen' },
 };
-export const CARD_ORDER = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', '12', 'K', 'T', 'J'];
+export const CARD_ORDER = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', '12', 'K', 'T', 'C', 'M'];
+// Wie oft jede Karte im Spiel ist (110 Karten)
+export const CARD_COUNT = { A: 10, K: 10, M: 6 }; // alle anderen 7×
 const NUM = { 2: 2, 3: 3, 5: 5, 6: 6, 8: 8, 9: 9, 10: 10, 12: 12 };
 
 export const RULES = [
@@ -47,7 +50,7 @@ export const RULES = [
   'Es werden 6, 5, 4, 3, 2, dann wieder 6 … Karten ausgeteilt. Vorher tauschen die Partner verdeckt eine Karte. Es wird nicht nachgezogen.',
   'Wer dran ist, spielt eine Karte und zieht entsprechend. Wer keinen Zug machen kann, scheidet für diese Runde aus – seine Karten verfallen.',
   'Blaue Karten: so viele Felder vorwärts. Überspringen ist erlaubt. Wer auf einem besetzten Feld landet, schlägt die Figur dort (auch eine eigene) zurück in den Zwinger.',
-  'Ass: Start oder 1/11 · König: Start oder 13 · 4: vor oder zurück · 7: aufteilen, überholte Figuren werden verbrannt · Tausch: eigene mit fremder Figur tauschen · Joker: jede Karte.',
+  '1/11: Start oder 1 bzw. 11 vor · 13: Start oder 13 vor · 4±: vor oder zurück · 1–7: aufteilen, überholte Figuren werden verbrannt · Tausch: eigene mit fremder Figur tauschen · Kopie (=): gilt als die zuletzt ausgespielte Karte · Magnet: vorwärts bis direkt hinter die nächste Figur.',
   'Eine Figur auf ihrem eigenen Startfeld ist geschützt: Sie kann nicht geschlagen, getauscht oder überholt werden und blockiert alle – auch die eigenen.',
   'Ins Ziel geht es nur vorwärts über das eigene Startfeld (nicht direkt vom Startfeld aus). Im Ziel wird nicht übersprungen, geschlagen oder rückwärts gezogen.',
   'Jede Karte muss vollständig ausgeführt werden – auch die 7.',
@@ -135,6 +138,18 @@ function startMove(ctx, owner, idx, occ = occMap(ctx)) {
   return [{ to: { z: 't', i: S }, path: [{ z: 't', i: S }], passed: [], start: true }];
 }
 
+// Magnet: bis direkt hinter die nächste Figur auf der Laufbahn (nur Laufbahn, nicht ins Ziel)
+function magnet(ctx, owner, idx, occ = occMap(ctx)) {
+  const loc = ctx.pieces[owner][idx];
+  if (loc.z !== 't') return [];
+  for (let d = 1; d < L; d++) {
+    if (!occ.has((loc.i + d) % L)) continue;
+    if (d === 1) return []; // steht schon direkt dahinter
+    return fwd(ctx, owner, idx, d - 1, occ).filter((r) => r.to.z === 't');
+  }
+  return [];
+}
+
 // Alle Züge für eine Karte (außer 7). Ergebnis: [{ owner, idx, to, path, passed, kind, other? }]
 export function options(ctx, pid, type) {
   const occ = occMap(ctx);
@@ -146,6 +161,7 @@ export function options(ctx, pid, type) {
       else if (type === 'K') { add(owner, idx, startMove(ctx, owner, idx, occ)); add(owner, idx, fwd(ctx, owner, idx, 13, occ)); }
       else if (type === '4') { add(owner, idx, fwd(ctx, owner, idx, 4, occ)); add(owner, idx, back4(ctx, owner, idx, occ)); }
       else if (NUM[type]) add(owner, idx, fwd(ctx, owner, idx, NUM[type], occ));
+      else if (type === 'M') add(owner, idx, magnet(ctx, owner, idx, occ));
     });
     if (type === 'T') {
       (ctx.pieces[owner] || []).forEach((l, idx) => {
@@ -207,8 +223,10 @@ export function canSeven(ctx, pid, left, memo = new Map()) {
   return ok;
 }
 // Kann diese Karte gespielt werden? (Tausch geht immer – notfalls ohne Wirkung)
-export function playable(ctx, pid, type) {
-  if (type === 'T' || type === 'J') return true;
+// last = zuletzt ausgespielte Karte (für die Kopie)
+export function playable(ctx, pid, type, last) {
+  if (type === 'C') return !!last && last !== 'C' && playable(ctx, pid, last);
+  if (type === 'T') return true;
   if (type === '7') return canSeven(ctx, pid, 7);
   return options(ctx, pid, type).length > 0;
 }
@@ -231,7 +249,7 @@ export function createState(deck, deckId) {
     roundNo: 0, dealer: 0, phase: 'lobby', turn: null, exch: {}, out: {}, seven: null, stuck: null,
     log: [], undo: [],
   };
-  for (const t of CARD_ORDER) for (let k = 0; k < (t === 'J' ? 6 : 8); k++) { let id; do id = rid(5); while (s.cards[id]); s.cards[id] = t; }
+  for (const t of CARD_ORDER) for (let k = 0; k < (CARD_COUNT[t] || 7); k++) { let id; do id = rid(5); while (s.cards[id]); s.cards[id] = t; }
   return s;
 }
 
@@ -298,7 +316,7 @@ function beginTurn(s, start) {
   for (let guard = 0; guard < s.players.length + 1; guard++) {
     if (hasCards(s, p.id) && !s.out[p.id]) {
       const ctx = ctxOf(s);
-      const can = s.hands[p.id].some((cid) => playable(ctx, p.id, s.cards[cid]));
+      const can = s.hands[p.id].some((cid) => playable(ctx, p.id, s.cards[cid], s.lastType));
       if (can) { s.turn = p.id; s.phase = 'play'; return; }
       if (s.mode === 'solo') { s.turn = p.id; s.phase = 'play'; s.stuck = { pid: p.id, n: 1 }; log(s, `${p.name} kann nicht ziehen – darf eine Karte abwerfen und eine neue ziehen`); return; }
       s.out[p.id] = true;
@@ -347,7 +365,7 @@ function checkWin(s) {
 }
 
 // ---------- Zurück ----------
-const SNAP = ['pieces', 'hands', 'deck', 'discard', 'turn', 'phase', 'seven', 'stuck', 'out', 'exch', 'roundNo', 'dealer', 'finished'];
+const SNAP = ['pieces', 'hands', 'deck', 'discard', 'turn', 'phase', 'seven', 'stuck', 'out', 'exch', 'roundNo', 'dealer', 'finished', 'lastType'];
 function snapshot(s) {
   const o = {};
   for (const k of SNAP) o[k] = s[k];
@@ -360,7 +378,11 @@ function restore(s, snap) {
 }
 const UNDOABLE = new Set(['play', 'seven', 'free', 'discard', 'stuck']);
 
+// Ältere Spielstände hatten Joker ('J'): die gelten jetzt als Kopie
+function migrate(s) { for (const k in s.cards) if (s.cards[k] === 'J') s.cards[k] = 'C'; }
+
 export function applyAction(s, deck, pid, a) {
+  migrate(s);
   if (!Array.isArray(s.undo)) s.undo = [];
   s.lastEvents = [];
   const me0 = P(s, pid);
@@ -448,19 +470,21 @@ function applyInner(s, deck, pid, a) {
       if (s.stuck) throw fail('Du kannst gerade nicht ziehen – wirf eine Karte ab.');
       const real = s.cards[a.cid];
       if (!real || !s.hands[t.id].includes(a.cid)) throw fail('Diese Karte hast du nicht.');
-      const type = real === 'J' ? a.as : real;
-      if (!CARDS[type] || type === 'J') throw fail('Wähle, als welche Karte der Joker gilt.');
+      const type = real === 'C' ? s.lastType : real;
+      if (!type || !CARDS[type] || type === 'C') throw fail('Es wurde noch keine Karte ausgespielt, die kopiert werden kann.');
       const ctx = ctxOf(s);
-      const label = real === 'J' ? `einen Joker (als ${CARDS[type].name})` : cname(type);
+      const label = real === 'C' ? `eine Kopie (als ${CARDS[type].name})` : cname(type);
       if (type === '7') {
         if (!canSeven(ctx, t.id, 7)) throw fail('Die 7 lässt sich gerade nicht komplett ziehen.');
         s.seven = { cid: a.cid, left: 7, label };
+        s.lastType = type;
         log(s, `${t.name} spielt ${label} – 7 Schritte aufteilen`);
         break;
       }
       if (type === 'T' && a.noEffect) {
         if (options(ctx, t.id, 'T').length) throw fail('Es gibt einen möglichen Tausch – der muss gemacht werden.');
         takeCard(t, a.cid);
+        s.lastType = type;
         log(s, `${t.name} legt ${label} ohne Wirkung ab`);
         endTurn(s, t.id);
         break;
@@ -469,6 +493,7 @@ function applyInner(s, deck, pid, a) {
       const opt = opts.find((o) => o.owner === a.owner && o.idx === Number(a.idx) && sameLoc(o.to, a.to) && (o.kind !== 'swap' || !a.other || (o.other.owner === a.other.owner && o.other.idx === Number(a.other.idx))));
       if (!opt) throw fail('Dieser Zug geht mit dieser Karte nicht.');
       takeCard(t, a.cid);
+      s.lastType = type;
       const hit = applyOpt(s, opt, false);
       for (const h of hit) void h;
       moveEvent(opt, a.dragged);
@@ -553,7 +578,7 @@ function applyInner(s, deck, pid, a) {
         if (!s.deck.length) { s.deck = shuffle(s.discard.splice(0, s.discard.length - 1)); }
         const c = s.deck.pop();
         if (c) s.hands[t.id].push(c);
-        const can = s.hands[t.id].some((cid) => playable(ctxOf(s), t.id, s.cards[cid]));
+        const can = s.hands[t.id].some((cid) => playable(ctxOf(s), t.id, s.cards[cid], s.lastType));
         log(s, `${t.name} wirft ${cname(type)} ab und zieht eine neue Karte${can ? '' : ' – geht immer noch nicht'}`);
         if (can) s.stuck = null; else s.stuck.n = 2;
       } else {
@@ -571,6 +596,7 @@ function applyInner(s, deck, pid, a) {
       for (const p of s.players) s.hands[p.id] = [];
       s.deck = shuffle(Object.keys(s.cards));
       s.discard = [];
+      s.lastType = null;
       s.dealer = (s.game - 1) % s.players.length;
       log(s, `${N} startet Spiel ${s.game}`);
       newRound(s);
@@ -625,6 +651,7 @@ function teamsText(s) {
 }
 
 export function viewFor(s, deck, pid) {
+  migrate(s);
   const top = s.undo && s.undo.length ? s.undo[s.undo.length - 1] : null;
   return {
     me: pid,
@@ -651,6 +678,7 @@ export function viewFor(s, deck, pid) {
     myGive: s.exch[pid] || null,
     sevenCard: s.seven && s.turn === pid ? s.seven.cid : null,
     discardTop: s.discard.length ? s.cards[s.discard[s.discard.length - 1]] : null,
+    lastType: s.lastType || null,
     discardCount: s.discard.length,
     deckCount: s.deck.length,
     log: s.log.slice(-60),

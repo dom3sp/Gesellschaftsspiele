@@ -91,6 +91,10 @@ Brett mit 32 Aktionsfeldern, Phasenring und 96 Zahlenkarten (`decks/phasenlauf/`
 6er-Brett mit 96 Feldern (16 pro Farbe), vermessen nach einem Foto des Originalbretts (`js/dog-board.js`),
 Logik in `js/dog.js`, Oberfläche in `js/dog-ui.js`, 110 Karten.
 
+- Karten (Bilder in `decks/wuff/cards/<Typ>.jpg`, Rückseite `back.jpg` = Logo): je 7× 2, 3, 5, 6, 8, 9, 10, 12, 4±, 1–7,
+  Tausch und Kopie (=), je 10× 1/11 und 13 (beide auch Start), 6× Magnet. Kopie gilt als die zuletzt ausgespielte Karte,
+  Magnet zieht eine Figur vorwärts bis direkt hinter die nächste Figur. Originale liegen in `quellbilder/karten/wuff/`.
+
 - Karte wählen → Figuren, die damit ziehen können, leuchten → Figur anfassen und auf ein leuchtendes Feld ziehen
   (oder Figur antippen, Feld antippen). Schlagen, Verbrennen (7) und Tauschen passieren automatisch.
 - Woanders hingezogen = freier Zug wie am echten Tisch (ohne Regelprüfung, ohne Karte). Danach die Karte über

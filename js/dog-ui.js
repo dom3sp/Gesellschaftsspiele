@@ -10,7 +10,6 @@ export function initDogUI(ctx) { C = ctx; }
 
 // ---------- lokale Zustände ----------
 let selCard = null;     // gewählte Handkarte (id)
-let jokerAs = null;     // als welche Karte der Joker gilt
 let picked = null;      // "owner:idx" der angefassten Figur
 let lastKey = '';
 const walk = { key: null, path: [], i: 0, timer: null };
@@ -52,12 +51,15 @@ function locXY(v, owner, idx, loc) {
   return HOME_XY[seat][Math.max(0, homes.indexOf(idx))];
 }
 const cardOf = (id) => C.ui.view.hand.find((c) => c.id === id);
-// Kartenaufdruck: das Ass zeigt "1 / oder / 11", alle anderen ihr Kurzzeichen
-const face = (t) => (t === 'A' ? '<span class="dc-ace"><b>1</b><i>oder</i><b>11</b></span>' : esc(CARDS[t].short));
+// Kartenbilder liegen in decks/wuff/cards/<Typ>.jpg, die Rückseite in back.jpg
+const cardImg = (t) => `${C.ui.deck.base}cards/${t}.jpg`;
+const miniCard = (t) => `<span class="dmini img" style="background-image:url('${cardImg(t)}')" role="img" aria-label="${esc(CARDS[t].name)}"></span>`;
+// Als welche Karte die Kopie gerade gilt (zuletzt ausgespielte Karte)
+const copyAs = () => { const l = C.ui.view.lastType; return l && l !== 'C' && CARDS[l] ? l : null; };
 function currentType() {
   const c = selCard && cardOf(selCard);
   if (!c) return null;
-  return c.t === 'J' ? jokerAs : c.t;
+  return c.t === 'C' ? copyAs() : c.t;
 }
 // Mögliche Züge für die gewählte Karte (bzw. die laufende 7)
 function currentOptions() {
@@ -180,9 +182,9 @@ function renderBoard() {
   // Wer austeilt, steht in der Spielerliste ("teilt aus") – nicht auf dem Brett.
   q('#dpile').innerHTML = `<g transform="translate(50 50) rotate(-30)">
       ${v.roundNo ? `<text y="-9.3" text-anchor="middle" class="dround">Runde ${v.roundNo} · ${v.dealCount} Karten</text>` : ''}
-      <g id="ddeck"><rect x="-9.6" y="-6.6" width="8.8" height="12.6" rx="1.2" class="dback"/><rect x="-8.6" y="-5.6" width="6.8" height="10.6" rx="0.8" class="dbackin"/><text x="-5.2" y="1.6" text-anchor="middle" class="dbacktxt">🐾</text></g>
+      <g id="ddeck"><image href="${cardImg('back')}" x="-9.6" y="-6.6" width="8.8" height="12.6" preserveAspectRatio="none"/><rect x="-9.6" y="-6.6" width="8.8" height="12.6" rx="0.6" class="dframe"/></g>
       <text x="-5.2" y="9.6" text-anchor="middle" class="dcount">${v.deckCount}</text>
-      <g id="ddisc">${top ? `<rect x="0.8" y="-6.6" width="8.8" height="12.6" rx="1.2" class="dcard ${CARDS[top].red ? 'red' : 'blue'}"/>${top === 'A' ? '<text x="5.2" y="-1.6" text-anchor="middle" class="dcardtxt ace">1</text><text x="5.2" y="0.9" text-anchor="middle" class="dacesub">oder</text><text x="5.2" y="4.4" text-anchor="middle" class="dcardtxt ace">11</text>' : `<text x="5.2" y="1.9" text-anchor="middle" class="dcardtxt">${esc(CARDS[top].short)}</text>`}`
+      <g id="ddisc">${top ? `<image href="${cardImg(top)}" x="0.8" y="-6.6" width="8.8" height="12.6" preserveAspectRatio="none"/><rect x="0.8" y="-6.6" width="8.8" height="12.6" rx="0.6" class="dframe"/>`
         : '<rect x="0.8" y="-6.6" width="8.8" height="12.6" rx="1.2" class="dslot"/>'}</g>
       <text x="5.2" y="9.6" text-anchor="middle" class="dcount">${v.discardCount}</text>
     </g>`;
@@ -231,8 +233,8 @@ export function render() {
     new ResizeObserver(fitBoard).observe(q('.xmain', g));
   }
   const key = `${v.game}:${v.roundNo}:${v.turn}:${v.phase}`;
-  if (key !== lastKey) { lastKey = key; picked = null; if (!v.seven) { selCard = null; jokerAs = null; } }
-  if (selCard && !cardOf(selCard)) { selCard = null; jokerAs = null; }
+  if (key !== lastKey) { lastKey = key; picked = null; if (!v.seven) { selCard = null; } }
+  if (selCard && !cardOf(selCard)) { selCard = null; }
   if (v.sevenCard) selCard = v.sevenCard;
 
   applyLog(ui);
@@ -314,9 +316,11 @@ function renderPanel() {
     const movers0 = new Set(opts.map((o) => o.owner));
     if (!c) body = '<p class="tray-hint">Wähle unten eine Karte. Danach leuchten die Figuren, die du damit ziehen kannst.</p>';
     else {
-      body = `<div class="dcardinfo"><span class="dmini ${CARDS[c.t].red ? 'red' : 'blue'}">${face(c.t)}</span><div><b>${esc(CARDS[c.t].name)}</b><span>${esc(CARDS[c.t].text)}</span></div></div>`;
-      if (c.t === 'J') {
-        body += `<p class="tray-hint small">Als welche Karte gilt der Joker?</p><div class="djoker">${CARD_ORDER.filter((t) => t !== 'J').map((t) => `<button class="btn small${jokerAs === t ? ' on' : ''}" data-as="${t}">${esc(CARDS[t].short)}</button>`).join('')}</div>`;
+      body = `<div class="dcardinfo">${miniCard(c.t)}<div><b>${esc(CARDS[c.t].name)}</b><span>${esc(CARDS[c.t].text)}</span></div></div>`;
+      if (c.t === 'C') {
+        const as = copyAs();
+        body += as ? `<div class="dcardinfo">${miniCard(as)}<div><b>Gilt jetzt als ${esc(CARDS[as].name)}</b><span>${esc(CARDS[as].text)}</span></div></div>`
+          : '<p class="tray-hint">Es wurde noch keine Karte ausgespielt, die du kopieren kannst.</p>';
       }
       const t = currentType();
       if (t) {
@@ -353,8 +357,7 @@ function renderHand() {
   if (!meP || !v.started) { el.innerHTML = ''; return; }
   const sorted = [...v.hand].sort((a, b) => CARD_ORDER.indexOf(a.t) - CARD_ORDER.indexOf(b.t));
   el.innerHTML = `<div class="phand-bar"><b>Deine Karten (${v.hand.length})</b></div>
-    <div class="phand-row">${sorted.map((c) => `<button class="dcardbtn ${CARDS[c.t].red ? 'red' : 'blue'}${selCard === c.id ? ' sel' : ''}${v.myGive === c.id ? ' given' : ''}" data-card="${c.id}" title="${esc(CARDS[c.t].text)}">
-      <span class="dc-big">${face(c.t)}</span><span class="dc-corner">${esc(CARDS[c.t].short)}</span><span class="dc-name">${esc(CARDS[c.t].name)}</span></button>`).join('') || '<span class="muted">Keine Karten</span>'}</div>`;
+    <div class="phand-row">${sorted.map((c) => `<button class="dcardbtn img${selCard === c.id ? ' sel' : ''}${v.myGive === c.id ? ' given' : ''}" data-card="${c.id}" style="background-image:url('${cardImg(c.t)}')" aria-label="${esc(CARDS[c.t].name)}" title="${esc(`${CARDS[c.t].name}: ${CARDS[c.t].text}`)}"></button>`).join('') || '<span class="muted">Keine Karten</span>'}</div>`;
 }
 
 // ---------- Züge ausführen ----------
@@ -364,7 +367,7 @@ function runOption(o, dragged) {
   const base = { owner: o.owner, idx: o.idx, to: o.to, dragged };
   picked = null;
   if (v.seven) return C.act({ type: 'seven', ...base });
-  const as = c.t === 'J' ? jokerAs : undefined;
+  const as = undefined;
   if (currentType() === '7') {
     C.act({ type: 'play', cid: c.id, as });
     C.act({ type: 'seven', ...base });
@@ -458,7 +461,7 @@ function onAct(name) {
     case 'leave': return C.leave();
     case 'give': if (selCard) { const id = selCard; selCard = null; C.act({ type: 'give', cid: id }); } return;
     case 'cancelSeven': selCard = null; return C.act({ type: 'cancelSeven' });
-    case 'noEffect': { const c = cardOf(selCard); if (c) C.act({ type: 'play', cid: c.id, as: c.t === 'J' ? 'T' : undefined, noEffect: true }); selCard = null; return; }
+    case 'noEffect': { const c = cardOf(selCard); if (c) C.act({ type: 'play', cid: c.id, noEffect: true }); selCard = null; return; }
     case 'discard': if (selCard) { const id = selCard; confirmModal('Karte ohne Zug ablegen?', 'Die Karte wird abgelegt und dein Zug ist vorbei.', () => { selCard = null; C.act({ type: 'discard', cid: id }); }); } return;
     case 'stuck': if (selCard) { const id = selCard; selCard = null; C.act({ type: 'stuck', cid: id }); } return;
     case 'newGame': return C.act({ type: 'newGame' });
@@ -481,7 +484,7 @@ function showRules() {
     <div class="row end"><button class="btn primary" data-close>OK</button></div>`);
 }
 function showCards() {
-  modal(`<h2>Die Karten</h2><div class="dcardlist">${CARD_ORDER.map((t) => `<div><span class="dmini ${CARDS[t].red ? 'red' : 'blue'}">${face(t)}</span><span>${esc(CARDS[t].text)}</span></div>`).join('')}</div>
+  modal(`<h2>Die Karten</h2><div class="dcardlist">${CARD_ORDER.map((t) => `<div>${miniCard(t)}<span><b>${esc(CARDS[t].name)}</b> – ${esc(CARDS[t].text)}</span></div>`).join('')}</div>
     <div class="row end"><button class="btn primary" data-close>OK</button></div>`);
 }
 
@@ -493,14 +496,11 @@ function bind(g) {
     const a = t.closest('[data-act]');
     if (a) { if (!a.disabled) onAct(a.dataset.act); return; }
     if (t.closest('#codeBtn')) return C.copyLink();
-    const as = t.closest('[data-as]');
-    if (as) { jokerAs = as.dataset.as; picked = null; return render(); }
     const card = t.closest('[data-card]');
     if (card) {
       const { v } = info();
       if (v.seven) return toast('Erst die 7 zu Ende ziehen.', 'error');
       selCard = selCard === card.dataset.card ? null : card.dataset.card;
-      jokerAs = null;
       picked = null;
       return render();
     }
@@ -541,9 +541,8 @@ function playerSpot(pid) {
 function flyCard(from, to, face, delay, dur = 420) {
   if (!from || !to || document.hidden) return;
   const el = document.createElement('div');
-  const red = face && face !== 'back' && CARDS[face]?.red;
-  el.className = `dfly ${face === 'back' ? 'back' : red ? 'red' : 'blue'}`;
-  el.innerHTML = face === 'back' ? '<span>🐾</span>' : face === 'A' ? '<span class="dc-ace"><b>1</b><i>oder</i><b>11</b></span>' : `<span>${esc(CARDS[face]?.short || '')}</span>`;
+  el.className = 'dfly';
+  if (face === 'back' || CARDS[face]) el.style.backgroundImage = `url('${cardImg(face)}')`;
   el.style.left = `${from.x}px`;
   el.style.top = `${from.y}px`;
   document.body.appendChild(el);
