@@ -100,7 +100,7 @@ function boardSvg() {
   }).join('');
   const goals = GOAL_XY.map((g, seat) => g.map(([x, y], k) => dot(x, y, 'dgoal', ` style="--c:${COLORS[seat].hex}" data-loc="g:${seat}:${k}"`)).join('')).join('');
   const homes = HOME_XY.map((h, seat) => h.slice(0, 4).map(([x, y]) => dot(x, y, 'dhome', ` style="--c:${COLORS[seat].hex}" data-loc="h:${seat}"`)).join('')).join('');
-  const badge = (x, y, rot) => `<g transform="translate(${x} ${y}) rotate(${rot})" class="dbadge"><rect x="-8" y="-2.6" width="16" height="5.2" rx="2.6"/><text y="1.5" text-anchor="middle">WUFF</text></g>`;
+  const badge = (x, y, rot) => `<g transform="translate(${x} ${y}) rotate(${rot})" class="dbadge"><rect x="-8" y="-2.6" width="16" height="5.2" rx="2.6"/><text y="1.5" text-anchor="middle">DOG</text></g>`;
   return `<svg class="dboard" viewBox="0 0 100 100" role="img" aria-label="Spielbrett">
     <defs>
       <filter id="dmarble" x="0" y="0" width="100%" height="100%">
