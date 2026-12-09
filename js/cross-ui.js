@@ -1,7 +1,7 @@
 // Oberfläche für das Ankreuz-Würfelspiel: Würfel + digitaler Zettel.
 import { q, esc, modal, closeModal, listModal, confirmModal, lobbyHtml, toggleLog, applyLog } from './ui.js';
 import { faceInner } from './dice-ui.js';
-import { VARIANTS, COLORS, RULES, score, tri } from './cross.js';
+import { cellColor, VARIANTS, COLORS, RULES, score, tri } from './cross.js';
 
 let C = null; // { ui, act, copyLink, leave, openRename }
 export function initCrossUI(ctx) { C = ctx; }
@@ -163,10 +163,16 @@ function sheetHtml(p, interactive) {
     const last = sh.rows[r].length ? Math.max(...sh.rows[r]) : -1;
     const closed = r in v.locks;
     const lockedByMe = sh.locked.includes(r);
-    const colorDie = v.dice[r + 2] && !v.removed[r] ? v.dice[r + 2].v : null;
-    const colorSums = rolledNow && isTurn && colorDie !== null ? [v.dice[0].v + colorDie, v.dice[1].v + colorDie] : [];
+    // Farbiger Würfel passend zur Feldfarbe (Block 3: je Feld anders)
+    const sumsFor = (col) => {
+      const k = V.rows.findIndex((x) => x.color === col);
+      const d = k >= 0 && v.dice[k + 2] && !v.removed[k] ? v.dice[k + 2].v : null;
+      return rolledNow && isTurn && d !== null ? [v.dice[0].v + d, v.dice[1].v + d] : [];
+    };
     const cells = row.nums.map((n, i) => {
       const cls = ['xcell'];
+      if (row.cols) cls.push(`c-${row.cols[i]}`);
+      const colorSums = sumsFor(cellColor(row, i));
       let attrs = '';
       if (crossed.has(i)) cls.push('x');
       else if (i < last) cls.push('gone');
@@ -179,9 +185,9 @@ function sheetHtml(p, interactive) {
         if (colorSums.includes(n)) cls.push('hint-c');
       }
       if (i === row.nums.length - 1) cls.push('lastcell');
-      return `<button class="${cls.join(' ')}"${attrs}${attrs ? '' : ' tabindex="-1"'} aria-label="${COLORS[row.color].name} ${n}${crossed.has(i) ? ' angekreuzt' : ''}"><span>${n}</span></button>`;
+      return `<button class="${cls.join(' ')}"${attrs}${attrs ? '' : ' tabindex="-1"'} aria-label="${COLORS[cellColor(row, i)].name} ${n}${crossed.has(i) ? ' angekreuzt' : ''}"><span>${n}</span></button>`;
     }).join('');
-    return `<div class="xrow c-${row.color}${closed ? ' closed' : ''}">
+    return `<div class="xrow c-${row.color}${row.cols ? ' mixed' : ''}${closed ? ' closed' : ''}">
       <div class="xcells">${cells}</div>
       <div class="xlock${lockedByMe ? ' mine' : closed ? ' other' : ''}" title="${lockedByMe ? 'Von dir geschlossen (zählt als Kreuz)' : closed ? 'Geschlossen' : 'Schloss: letztes Feld ab 5 Kreuzen'}">${LOCK_SVG}</div>
     </div>`;
@@ -221,7 +227,7 @@ function renderOpps() {
     const mini = V.rows.map((row, r) => {
       const crossed = new Set(sh.rows[r]);
       const last = sh.rows[r].length ? Math.max(...sh.rows[r]) : -1;
-      return `<div class="mrow c-${row.color}">${row.nums.map((n, i) => `<i class="${crossed.has(i) ? 'x' : i < last ? 'gone' : ''}">${crossed.has(i) ? '' : n}</i>`).join('')}<i class="mlock${sh.locked.includes(r) ? ' x' : ''}"></i><span class="mpts">${sc.rows[r]}</span></div>`;
+      return `<div class="mrow c-${row.color}">${row.nums.map((n, i) => `<i class="${row.cols ? `c-${row.cols[i]} ` : ''}${crossed.has(i) ? 'x' : i < last ? 'gone' : ''}">${crossed.has(i) ? '' : n}</i>`).join('')}<i class="mlock${sh.locked.includes(r) ? ' x' : ''}"></i><span class="mpts">${sc.rows[r]}</span></div>`;
     }).join('');
     return `<div class="xopp${p.connected ? '' : ' off'}${p.id === v.turn && !v.finished ? ' cur' : ''}" style="--pc:${p.color}">
       <div class="xopp-head"><span class="dot"></span><b>${esc(p.name)}</b>${p.id === v.turn && !v.finished ? '<span class="tag">würfelt</span>' : ''}<span class="spacer"></span><span class="muted">🏆 ${p.wins}</span></div>

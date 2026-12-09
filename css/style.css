@@ -539,6 +539,18 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 .xcell.hint-w, .xcell.hint-c { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #1d1d1d; z-index: 1; }
 .xcell.hint-c:not(.hint-w) { box-shadow: 0 0 0 3px #1d1d1d; }
 .xrow.closed .xcells { filter: grayscale(0.5) brightness(0.92); }
+/* Kreuz & Quer Block 3: Felder in gemischten Farben */
+.xcell.c-red, .mrow i.c-red { --l: var(--red-l); --t: var(--red-t); --cd: var(--red); }
+.xcell.c-yellow, .mrow i.c-yellow { --l: var(--yellow-l); --t: var(--yellow-t); --cd: var(--yellow); }
+.xcell.c-green, .mrow i.c-green { --l: var(--green-l); --t: var(--green-t); --cd: var(--green); }
+.xcell.c-blue, .mrow i.c-blue { --l: var(--blue-l); --t: var(--blue-t); --cd: var(--blue); }
+.xrow.mixed .xcells { background: rgba(0, 0, 0, 0.18); }
+.xrow.mixed .xcell:not(.hint-w):not(.hint-c) { box-shadow: inset 0 0 0 3px var(--cd); }
+.variant-logo.v-block2, .variant-logo.v-block3 {
+  font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 700; font-size: 2.3rem; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+}
+.variant-logo.v-block2 { color: #ffd43b; }
+.variant-logo.v-block3 { background: linear-gradient(90deg, #ff6b6b, #ffd43b, #69db7c, #74c0fc); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
 .xlock {
   flex: none; width: clamp(28px, 6.5vw, 58px); aspect-ratio: 1; border-radius: 50%;
   background: var(--l); color: var(--t); border: 3px solid var(--d); display: grid; place-items: center; position: relative;

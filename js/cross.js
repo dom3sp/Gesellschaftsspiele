@@ -31,7 +31,30 @@ export const VARIANTS = {
       { color: 'blue', nums: DOWN },
     ],
   },
+  // Block 2: jede Reihe hat ihre Farbe, aber die Zahlen sind gemischt
+  block2: {
+    id: 'block2', name: 'Block 2', short: 'Zahlen gemischt – jede Reihe in eigener Reihenfolge',
+    rows: [
+      { color: 'red', nums: [10, 6, 2, 8, 3, 4, 12, 5, 9, 7, 11] },
+      { color: 'yellow', nums: [9, 12, 4, 6, 7, 2, 5, 8, 11, 3, 10] },
+      { color: 'green', nums: [8, 2, 10, 12, 6, 9, 7, 4, 5, 11, 3] },
+      { color: 'blue', nums: [5, 7, 11, 9, 12, 3, 8, 10, 2, 6, 4] },
+    ],
+  },
+  // Block 3: Zahlen geordnet, aber die Felder sind bunt gemischt (cols = Farbe je Feld).
+  // color = Farbe des Schlosses: schließt die Reihe, kommt dieser Würfel raus.
+  block3: {
+    id: 'block3', name: 'Block 3', short: 'Farben gemischt – bunte Felder in jeder Reihe',
+    rows: [
+      { color: 'red', nums: UP, cols: ['yellow', 'yellow', 'yellow', 'blue', 'blue', 'blue', 'green', 'green', 'green', 'red', 'red'] },
+      { color: 'yellow', nums: UP, cols: ['red', 'red', 'green', 'green', 'green', 'green', 'blue', 'blue', 'yellow', 'yellow', 'yellow'] },
+      { color: 'green', nums: DOWN, cols: ['blue', 'blue', 'blue', 'yellow', 'yellow', 'yellow', 'red', 'red', 'red', 'green', 'green'] },
+      { color: 'blue', nums: DOWN, cols: ['green', 'green', 'red', 'red', 'red', 'red', 'yellow', 'yellow', 'blue', 'blue', 'blue'] },
+    ],
+  },
 };
+// Farbe eines Feldes (bei Block 3 je Feld verschieden)
+export const cellColor = (row, i) => (row.cols ? row.cols[i] : row.color);
 
 export const RULES = [
   'Wer dran ist, würfelt mit allen Würfeln.',
@@ -42,6 +65,8 @@ export const RULES = [
   'Das letzte Feld einer Reihe darf man erst ab 5 Kreuzen in der Reihe ankreuzen. Dann ist die Reihe für alle geschlossen (das Schloss zählt als weiteres Kreuz) und der Würfel dieser Farbe kommt raus.',
   'Das Spiel endet, sobald zwei Reihen geschlossen sind oder jemand 4 Fehlwürfe hat.',
   'Punkte pro Reihe: 1 Kreuz = 1, 2 = 3, 3 = 6, 4 = 10 … 12 = 78. Jeder Fehlwurf −5.',
+  'Block 2: Die Zahlen jeder Reihe sind gemischt – sonst alles wie Classic (von links nach rechts ankreuzen).',
+  'Block 3: Die Felder haben gemischte Farben. Weiß + Farbwürfel darf in ein Feld dieser Farbe in jeder Reihe. Wer eine Reihe schließt, nimmt den Würfel in der Farbe ihres Schlosses raus.',
 ];
 
 export const tri = (n) => (n * (n + 1)) / 2;
@@ -254,13 +279,14 @@ function applyInner(s, deck, pid, a) {
       sh.rows[r].push(i);
       if (s.turn === pid) s.turnCrosses++;
       const cname = COLORS[row.color].name;
+      const fname = COLORS[cellColor(row, i)].name;
       if (isLast) {
         sh.locked.push(r);
         s.locks[r] = pid;
-        log(s, `🔒 ${N} kreuzt ${cname} ${row.nums[i]} an und schließt die ${cname.toLowerCase()}e Reihe!`);
+        log(s, `🔒 ${N} kreuzt ${fname} ${row.nums[i]} an und schließt die ${cname.toLowerCase()}e Reihe!`);
         checkEnd(s, events);
       } else {
-        log(s, `${N} kreuzt ${cname} ${row.nums[i]} an`);
+        log(s, `${N} kreuzt ${fname} ${row.nums[i]} an${row.cols ? ` (Reihe ${r + 1})` : ''}`);
       }
       break;
     }
