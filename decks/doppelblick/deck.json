@@ -1,0 +1,16 @@
+{
+  "type": "dobble",
+  "name": "Doppelblick",
+  "description": "Runde Karten voller Symbole: Je zwei Karten haben immer genau ein Symbol gemeinsam. Wer es zuerst findet, legt seine Karte in die Mitte – wer zuerst alle los ist, gewinnt.",
+  "tagline": "55 runde Karten · 8 Symbole pro Karte",
+  "minPlayers": 2,
+  "maxPlayers": 8,
+  "rules": [
+    "Eine Karte liegt offen in der Mitte. Alle übrigen Karten werden gleichmäßig verteilt – jeder hat einen eigenen Stapel und sieht nur seine oberste Karte.",
+    "Nach dem Countdown spielen alle gleichzeitig: Finde das Symbol, das auf deiner Karte UND auf der Mittelkarte ist. Es gibt immer genau eins.",
+    "Tippe das doppelte Symbol an (auf deiner oder der Mittelkarte). Wer zuerst richtig ist, legt seine Karte oben auf die Mitte – damit gilt für alle die neue Karte.",
+    "Falsch getippt? Kurze Pause von einer Sekunde.",
+    "Wer zuerst alle seine Karten in die Mitte gelegt hat, gewinnt die Runde."
+  ],
+  "cards": []
+}

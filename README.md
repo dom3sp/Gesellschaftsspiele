@@ -135,6 +135,20 @@ Die Kartengröße wird aus dem freien Platz berechnet – kein Scrollen. Hochkan
 - Spalten mit 3 gleichen offenen Karten werden entfernt; Rundenende, Verdoppeln (Beender nicht allein am wenigsten, Punkte > 0), Punkteliste und Spielende ab 100 Punkten laufen automatisch.
 - Gemalte Karten: in der deck.json `"images": { "-2": "cards/m2.jpg", …, "12": "cards/12.jpg" }` und `"back": "cards/back.jpg"` eintragen. Ohne Bilder wird ein Platzhalter gezeichnet.
 
+## Doppelblick (Reaktionsspiel mit runden Karten)
+
+`decks/doppelblick/`, Logik in `js/dobble.js`, Oberfläche in `js/dobble-ui.js`. Eine Karte liegt in der Mitte, der Rest wird
+gleichmäßig verteilt; jeder sieht nur seine eigene oberste Karte (Mitspieler nur als Name + Kartenanzahl).
+Nach einem 3-2-1-Countdown spielen alle gleichzeitig. Wer zuerst trifft, legt seine Karte auf die Mitte – kommt ein Treffer
+für eine Mittelkarte an, die schon überdeckt ist, heißt es „zu spät“. Wer zuerst alle Karten los ist, gewinnt.
+
+- Ohne Karten in der deck.json gibt es Platzhalter: 55 Karten à 8 Emoji, je zwei Karten haben genau ein gemeinsames Symbol.
+  Das doppelte Symbol antippen; falsch = 1 Sekunde Pause.
+- Eingescannte Karten: quadratische Bilder des runden Kartenscans (Kreis mittig, Rand egal – er wird rund abgeschnitten) in
+  `decks/doppelblick/cards/` legen und eintragen: `"cards": [{ "image": "cards/01.jpg" }, …]`. Dann zählt das Antippen der
+  eigenen Karte bzw. „Gefunden!“ (wie am Tisch, ohne Prüfung). Optional pro Karte `"symbols": ["Apfel", …]` – dann prüft die
+  Website wieder selbst. Die Karten werden bei jedem Austeilen zufällig gedreht.
+
 ## Neues Spiel (Deck) hinzufügen
 
 1. Ordner anlegen: `decks/<name>/` (z. B. `decks/phase10/`)
