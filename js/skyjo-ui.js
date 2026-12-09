@@ -14,20 +14,20 @@ export function onSkyjoEvent(ev) {
   const me = C.ui.view.me;
   if (ev.kind === 'skTurn' && ev.pid === me) toast('Du bist dran!');
   if (ev.kind === 'skLast') toast(`${ev.name} hat alles aufgedeckt – letzte Runde!`);
-  if (ev.kind === 'skDraw') setTimeout(() => pop('.skhold .sk'), 30);
-  if (ev.kind === 'skSwap') setTimeout(() => pop(`[data-p="${ev.pid}"] [data-i="${ev.i}"] .sk`), 30);
+  if (ev.kind === 'skDraw') setTimeout(() => pop('.tfhold .tf'), 30);
+  if (ev.kind === 'skSwap') setTimeout(() => pop(`[data-p="${ev.pid}"] [data-i="${ev.i}"] .tf`), 30);
   if (ev.kind === 'skCols') {
     const p = C.ui.view.players.find((x) => x.id === ev.pid);
     toast(`${ev.pid === me ? 'Du hast' : `${p ? p.name : '?'} hat`} 3 gleiche – Spalte fliegt raus!`);
   }
-  if (ev.kind === 'skDeal') setTimeout(() => pop('.skdraw .sk'), 30);
+  if (ev.kind === 'skDeal') setTimeout(() => pop('.tfdraw .tf'), 30);
 }
 function pop(selector) {
   const el = q(selector);
   if (!el) return;
-  el.classList.remove('skpop');
+  el.classList.remove('tfpop');
   void el.offsetWidth;
-  el.classList.add('skpop');
+  el.classList.add('tfpop');
 }
 
 // ---------- Karten ----------
@@ -38,19 +38,19 @@ function imgFor(v) {
   return v == null ? C.ui.deck.back : imgs[String(v)];
 }
 export function cardHtml(c, o = {}) {
-  const cls = ['sk'];
+  const cls = ['tf'];
   if (o.cls) cls.push(o.cls);
   const v = c && c.up !== false ? c.v : null;
   const img = c ? imgFor(v) : null;
   if (!c) return `<div class="${cls.join(' ')} gone"></div>`;
   if (img) return `<div class="${cls.join(' ')} img${v == null ? ' back' : ''}"><img src="${esc(C.ui.deck.base + img)}" alt="" draggable="false"></div>`;
-  if (v == null) return `<div class="${cls.join(' ')} back"><span class="skb">✈</span></div>`;
-  return `<div class="${cls.join(' ')} t-${tone(v)}"><span class="skc">${fmt(v)}</span><span class="skn">${fmt(v)}</span><span class="skc skc2">${fmt(v)}</span></div>`;
+  if (v == null) return `<div class="${cls.join(' ')} back"><span class="tfb">✈</span></div>`;
+  return `<div class="${cls.join(' ')} t-${tone(v)}"><span class="tfc">${fmt(v)}</span><span class="tfn">${fmt(v)}</span><span class="tfc tfc2">${fmt(v)}</span></div>`;
 }
-const slotHtml = (t = '') => `<div class="sk slot">${t}</div>`;
+const slotHtml = (t = '') => `<div class="tf slot">${t}</div>`;
 
 // ---------- Aufbau ----------
-function skeleton() {
+function tfeleton() {
   return `
   <div id="game" class="game skyjo-game">
     <header class="topbar">
@@ -64,10 +64,10 @@ function skeleton() {
     </header>
     <div id="status" class="status" hidden>Verbindung unterbrochen – verbinde neu …</div>
     <div class="xbody">
-      <div class="skbody">
-        <section id="skopps" class="skopps"></section>
-        <section id="skcenter" class="skcenter"></section>
-        <section id="skme" class="skme"></section>
+      <div class="tfbody">
+        <section id="tfopps" class="tfopps"></section>
+        <section id="tfcenter" class="tfcenter"></section>
+        <section id="tfme" class="tfme"></section>
       </div>
       <aside id="log" class="log"><div class="log-head">Verlauf <button class="icon-btn" data-act="log" aria-label="Schließen">✕</button></div><ol id="logList"></ol></aside>
     </div>
@@ -90,10 +90,10 @@ export function render() {
   if (!v || !ui.deck) return;
   let g = q('#game.skyjo-game');
   if (!g) {
-    document.getElementById('app').innerHTML = skeleton();
+    document.getElementById('app').innerHTML = tfeleton();
     g = q('#game.skyjo-game');
     bind(g);
-    new ResizeObserver(fit).observe(q('.skbody', g));
+    new ResizeObserver(fit).observe(q('.tfbody', g));
   }
   applyLog(ui);
   q('#codeBtn b').textContent = ui.code || '';
@@ -115,9 +115,9 @@ export function render() {
 }
 
 function gridHtml(p, o = {}) {
-  return `<div class="skgrid${o.cls ? ` ${o.cls}` : ''}" data-p="${p.id}">${p.grid.map((c, i) => {
+  return `<div class="tfgrid${o.cls ? ` ${o.cls}` : ''}" data-p="${p.id}">${p.grid.map((c, i) => {
     const t = o.target ? o.target(c, i) : '';
-    return `<div class="skcell${t ? ` ${t}` : ''}" data-i="${i}">${c ? cardHtml(c) : slotHtml()}</div>`;
+    return `<div class="tfcell${t ? ` ${t}` : ''}" data-i="${i}">${c ? cardHtml(c) : slotHtml()}</div>`;
   }).join('')}</div>`;
 }
 const others = (v) => {
@@ -128,14 +128,14 @@ const others = (v) => {
 // ---------- Gegner links (gedreht) ----------
 function renderOpps() {
   const { v } = info();
-  const el = q('#skopps');
+  const el = q('#tfopps');
   if (!v.started) { el.innerHTML = ''; return; }
   const list = others(v).filter((p) => p.playing || v.phase === 'setup');
   el.innerHTML = list.map((p) => {
     const cur = v.phase === 'play' && v.turn === p.id;
     const last = v.ender && v.ender === p.id;
-    return `<div class="skopp${cur ? ' cur' : ''}${p.connected ? '' : ' off'}" style="--pc:${p.color}">
-      <div class="skhead"><span class="dot"></span><b>${esc(p.name)}</b>${cur ? '<span class="tag">dran</span>' : ''}${last ? '<span class="tag">fertig</span>' : ''}
+    return `<div class="tfopp${cur ? ' cur' : ''}${p.connected ? '' : ' off'}" style="--pc:${p.color}">
+      <div class="tfhead"><span class="dot"></span><b>${esc(p.name)}</b>${cur ? '<span class="tag">dran</span>' : ''}${last ? '<span class="tag">fertig</span>' : ''}
         <span class="spacer"></span><span class="muted">offen ${p.open} · gesamt ${p.total}</span></div>
       ${p.grid.length ? gridHtml(p, { cls: 'flip' }) : '<p class="muted small-text">wartet aufs Austeilen</p>'}
     </div>`;
@@ -145,10 +145,10 @@ function renderOpps() {
 // ---------- Mitte ----------
 function renderCenter() {
   const { v, myTurn } = info();
-  const el = q('#skcenter');
+  const el = q('#tfcenter');
   if (!v.started) { el.innerHTML = ''; return; }
   if (v.phase === 'setup') {
-    el.innerHTML = `<div class="skpanel"><h3>${esc(C.ui.deck.name)}</h3><p class="muted">Jeder bekommt 12 Karten in 3 Reihen à 4.</p>
+    el.innerHTML = `<div class="tfpanel"><h3>${esc(C.ui.deck.name)}</h3><p class="muted">Jeder bekommt 12 Karten in 3 Reihen à 4.</p>
       <button class="btn primary big" data-act="deal">Mischen & austeilen</button></div>`;
     return;
   }
@@ -158,13 +158,13 @@ function renderCenter() {
       const sc = r ? r.scores[p.id] : 0;
       const dbl = r && r.doubled && r.ender === p.id;
       return `<tr style="--pc:${p.color}"><td><span class="dot"></span> ${esc(p.name)}${r && r.ender === p.id ? ' <small class="muted">(beendet)</small>' : ''}</td>
-        <td class="num">${sc}${dbl ? ' <small class="skdbl">×2</small>' : ''}</td><td class="num"><b>${p.total}</b></td></tr>`;
+        <td class="num">${sc}${dbl ? ' <small class="tfdbl">×2</small>' : ''}</td><td class="num"><b>${p.total}</b></td></tr>`;
     }).join('');
     const over = v.phase === 'gameOver';
     const best = Math.min(...v.players.filter((p) => p.playing).map((p) => p.total));
-    el.innerHTML = `<div class="skpanel">
+    el.innerHTML = `<div class="tfpanel">
       <h3>${over ? `🏆 ${esc(v.players.filter((p) => p.playing && p.total === best).map((p) => p.name).join(' & '))} gewinnt!` : `Runde ${v.round} vorbei`}</h3>
-      <table class="sktable"><tr><th></th><th>Runde</th><th>Gesamt</th></tr>${rows}</table>
+      <table class="tftable"><tr><th></th><th>Runde</th><th>Gesamt</th></tr>${rows}</table>
       ${!over ? `<p class="muted small-text">Spielende, sobald jemand ${GOAL} Punkte erreicht.</p>` : ''}
       <button class="btn primary big" data-act="deal">${over ? 'Neues Spiel' : 'Nächste Runde austeilen'}</button></div>`;
     return;
@@ -186,35 +186,35 @@ function renderCenter() {
   } else {
     hint = `${esc(turnName)} ist dran${hold ? ` und hat eine ${fmt(hold.v)} ${hold.from === 'draw' ? 'gezogen' : 'genommen'}` : ''}.`;
   }
-  const lastTxt = v.ender ? `<div class="sklast">Letzte Runde – ${esc(pName(v, v.ender))} hat alles aufgedeckt</div>` : '';
-  el.innerHTML = `<div class="skmid">
+  const lastTxt = v.ender ? `<div class="tflast">Letzte Runde – ${esc(pName(v, v.ender))} hat alles aufgedeckt</div>` : '';
+  el.innerHTML = `<div class="tfmid">
       ${lastTxt}
-      <div class="skholdwrap"><div class="skhold${hold ? ' on' : ''}${myTurn && hold ? ' mine' : ''}"${myTurn && hold ? ' data-drag="hold"' : ''}>${hold ? cardHtml({ v: hold.v }) : slotHtml()}</div>
-        <small class="sklabel">${hold ? (hold.from === 'draw' ? 'gezogen' : 'von der Ablage') : '&nbsp;'}</small></div>
-      <div class="skpiles">
-        <div class="skpile">
-          <div class="skdraw${canPick ? ' can' : ''}"${canPick ? ' data-act="draw"' : ''} title="Ziehstapel">
-            ${v.drawCount ? `<div class="skunder">${cardHtml({ up: false })}</div>${cardHtml({ up: false })}` : slotHtml('leer')}
-            <span class="sknum">${v.drawCount}</span></div>
-          <small class="sklabel">Ziehstapel</small>
+      <div class="tfholdwrap"><div class="tfhold${hold ? ' on' : ''}${myTurn && hold ? ' mine' : ''}"${myTurn && hold ? ' data-drag="hold"' : ''}>${hold ? cardHtml({ v: hold.v }) : slotHtml()}</div>
+        <small class="tflabel">${hold ? (hold.from === 'draw' ? 'gezogen' : 'von der Ablage') : '&nbsp;'}</small></div>
+      <div class="tfpiles">
+        <div class="tfpile">
+          <div class="tfdraw${canPick ? ' can' : ''}"${canPick ? ' data-act="draw"' : ''} title="Ziehstapel">
+            ${v.drawCount ? `<div class="tfunder">${cardHtml({ up: false })}</div>${cardHtml({ up: false })}` : slotHtml('leer')}
+            <span class="tfnum">${v.drawCount}</span></div>
+          <small class="tflabel">Ziehstapel</small>
         </div>
-        <div class="skpile">
-          <div class="skdisc${canPick && v.discardTop != null ? ' can' : ''}${myTurn && holdFromDraw && !v.mustFlip ? ' drop' : ''}" data-act="disc"${canPick && v.discardTop != null ? ' data-drag="disc"' : ''} title="Ablage">
+        <div class="tfpile">
+          <div class="tfdisc${canPick && v.discardTop != null ? ' can' : ''}${myTurn && holdFromDraw && !v.mustFlip ? ' drop' : ''}" data-act="disc"${canPick && v.discardTop != null ? ' data-drag="disc"' : ''} title="Ablage">
             ${v.discardTop != null ? cardHtml({ v: v.discardTop }) : slotHtml('Ablage')}</div>
-          <small class="sklabel">Ablage</small>
+          <small class="tflabel">Ablage</small>
         </div>
       </div>
-      <p class="skhint${myTurn || (v.phase === 'reveal') ? ' me' : ''}">${hint}</p>
+      <p class="tfhint${myTurn || (v.phase === 'reveal') ? ' you' : ''}">${hint}</p>
     </div>`;
 }
 
 // ---------- Du rechts ----------
 function renderMe() {
   const { v, meP, myTurn } = info();
-  const el = q('#skme');
+  const el = q('#tfme');
   if (!meP || !v.started) { el.innerHTML = ''; return; }
   if (!meP.playing && v.phase !== 'setup') {
-    el.innerHTML = `<div class="skhead" style="--pc:${meP.color}"><span class="dot"></span><b>Du</b></div><p class="muted">Du spielst ab dem nächsten Spiel mit.</p>`;
+    el.innerHTML = `<div class="tfhead" style="--pc:${meP.color}"><span class="dot"></span><b>Du</b></div><p class="muted">Du spielst ab dem nächsten Spiel mit.</p>`;
     return;
   }
   const target = (c) => {
@@ -226,8 +226,8 @@ function renderMe() {
     return '';
   };
   const cur = myTurn;
-  el.innerHTML = `<div class="skmine${cur ? ' cur' : ''}" style="--pc:${meP.color}">
-    <div class="skhead"><span class="dot"></span><b>Du</b>${cur ? '<span class="tag">du bist dran</span>' : ''}${v.ender === v.me ? '<span class="tag">fertig</span>' : ''}
+  el.innerHTML = `<div class="tfmine${cur ? ' cur' : ''}" style="--pc:${meP.color}">
+    <div class="tfhead"><span class="dot"></span><b>Du</b>${cur ? '<span class="tag">du bist dran</span>' : ''}${v.ender === v.me ? '<span class="tag">fertig</span>' : ''}
       <span class="spacer"></span><span class="muted">offen <b>${meP.open}</b> · gesamt <b>${meP.total}</b></span></div>
     ${meP.grid.length ? gridHtml(meP, { cls: 'mine', target }) : '<p class="muted">Gleich wird ausgeteilt …</p>'}
   </div>`;
@@ -236,7 +236,7 @@ function renderMe() {
 // ---------- Größen: alles passt ohne Scrollen ins Fenster ----------
 const STACKED = '(max-width: 759px), (orientation: portrait) and (max-width: 1100px)';
 function fit() {
-  const body = q('.skbody');
+  const body = q('.tfbody');
   if (!body) return;
   const { v } = info();
   const stacked = window.matchMedia(STACKED).matches;
@@ -343,7 +343,7 @@ function showRules() {
 }
 function showCards() {
   const vals = Object.keys(COUNTS).map(Number).sort((a, b) => a - b);
-  modal(`<h2>Die Karten</h2><div class="sk-cards">${vals.map((x) => `<div>${cardHtml({ v: x })}<small>${COUNTS[x]}×</small></div>`).join('')}</div>
+  modal(`<h2>Die Karten</h2><div class="tf-cards">${vals.map((x) => `<div>${cardHtml({ v: x })}<small>${COUNTS[x]}×</small></div>`).join('')}</div>
     <p class="muted small-text">150 Karten von −2 bis 12.</p>
     <div class="row end"><button class="btn primary" data-close>OK</button></div>`);
 }
@@ -352,9 +352,9 @@ function showScores() {
   const ps = v.players.filter((p) => p.playing);
   if (!v.rounds.length) { modal('<h2>Punkteliste</h2><p class="muted">Noch keine Runde gewertet.</p><div class="row end"><button class="btn primary" data-close>OK</button></div>'); return; }
   const head = `<tr><th>Runde</th>${ps.map((p) => `<th style="color:${p.color}">${esc(p.name)}</th>`).join('')}</tr>`;
-  const body = v.rounds.map((r, i) => `<tr><td>${i + 1}</td>${ps.map((p) => `<td class="num">${r.scores[p.id] ?? '–'}${r.doubled && r.ender === p.id ? ' <small class="skdbl">×2</small>' : ''}</td>`).join('')}</tr>`).join('');
+  const body = v.rounds.map((r, i) => `<tr><td>${i + 1}</td>${ps.map((p) => `<td class="num">${r.scores[p.id] ?? '–'}${r.doubled && r.ender === p.id ? ' <small class="tfdbl">×2</small>' : ''}</td>`).join('')}</tr>`).join('');
   const foot = `<tr class="sum"><td>Gesamt</td>${ps.map((p) => `<td class="num"><b>${p.total}</b></td>`).join('')}</tr>`;
-  modal(`<h2>Punkteliste</h2><div class="sblock-scroll"><table class="sktable full">${head}${body}${foot}</table></div>
+  modal(`<h2>Punkteliste</h2><div class="sblock-scroll"><table class="tftable full">${head}${body}${foot}</table></div>
     <p class="muted small-text">Spielende, sobald jemand ${GOAL} Punkte hat – wer dann am wenigsten hat, gewinnt.</p>
     <div class="row end"><button class="btn primary" data-close>OK</button></div>`);
 }
@@ -367,7 +367,7 @@ function bind(g) {
     const a = t.closest('[data-act]');
     if (a) { if (!a.disabled) onAct(a.dataset.act); return; }
     if (t.closest('#codeBtn')) return C.copyLink();
-    const cell = t.closest('#skme [data-i]');
+    const cell = t.closest('#tfme [data-i]');
     if (cell) return onCell(Number(cell.dataset.i));
   });
 }
@@ -378,15 +378,15 @@ function onDown(e) {
   if (e.button !== undefined && e.button !== 0) return;
   const el = e.target.closest('[data-drag]');
   if (!el) return;
-  Object.assign(drag, { el: el.querySelector('.sk:last-of-type') || el.querySelector('.sk'), kind: el.dataset.drag, x0: e.clientX, y0: e.clientY, pid: e.pointerId, on: false, hot: null });
+  Object.assign(drag, { el: el.querySelector('.tf:last-of-type') || el.querySelector('.tf'), kind: el.dataset.drag, x0: e.clientX, y0: e.clientY, pid: e.pointerId, on: false, hot: null });
 }
 function dropAt(x, y) {
   const el = document.elementFromPoint(x, y);
   if (!el) return null;
-  const cell = el.closest('#skme [data-i]');
+  const cell = el.closest('#tfme [data-i]');
   if (cell) return cell;
   const { v } = info();
-  if (drag.kind === 'hold' && v.hold && v.hold.from === 'draw') return el.closest('.skdisc');
+  if (drag.kind === 'hold' && v.hold && v.hold.from === 'draw') return el.closest('.tfdisc');
   return null;
 }
 function onMove(e) {
@@ -395,7 +395,7 @@ function onMove(e) {
     if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8) return;
     const r = drag.el.getBoundingClientRect();
     const gh = drag.el.cloneNode(true);
-    gh.classList.add('skghost');
+    gh.classList.add('tfghost');
     gh.style.width = `${r.width}px`;
     gh.style.height = `${r.height}px`;
     document.body.appendChild(gh);
@@ -425,7 +425,7 @@ function endDrag(e, cancelled) {
   setTimeout(() => { drag.justDropped = false; }, 60);
   const t = cancelled ? null : dropAt(e.clientX, e.clientY);
   if (!t) return;
-  if (t.classList.contains('skdisc')) return C.act({ type: 'drop' });
+  if (t.classList.contains('tfdisc')) return C.act({ type: 'drop' });
   const i = Number(t.dataset.i);
   if (d.kind === 'disc') { C.act({ type: 'take' }); C.act({ type: 'swap', i }); return; }
   C.act({ type: 'swap', i });

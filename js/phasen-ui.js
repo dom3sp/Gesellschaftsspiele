@@ -96,8 +96,7 @@ function cardSvg(x, y, w, h, card, act, label) {
   if (card === 'back') {
     return `<g${act ? ` data-act="${act}" class="clickable"` : ''}>
       <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.2" fill="#fff"/>
-      <rect x="${x + 0.7}" y="${y + 0.7}" width="${w / 2 - 0.7}" height="${h / 2 - 0.7}" fill="#5c4bd1"/><rect x="${x + w / 2}" y="${y + 0.7}" width="${w / 2 - 0.7}" height="${h / 2 - 0.7}" fill="#e03131"/>
-      <rect x="${x + 0.7}" y="${y + h / 2}" width="${w / 2 - 0.7}" height="${h / 2 - 0.7}" fill="#f59f00"/><rect x="${x + w / 2}" y="${y + h / 2}" width="${w / 2 - 0.7}" height="${h / 2 - 0.7}" fill="#2f9e44"/>
+      <image href="decks/phasenlauf/back.jpg" x="${x + 0.5}" y="${y + 0.5}" width="${w - 1}" height="${h - 1}" preserveAspectRatio="xMidYMid slice"/>
       ${label}</g>`;
   }
   if (card.j || card.s) {
