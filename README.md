@@ -112,6 +112,19 @@ Logik in `js/dog.js`, Oberfläche in `js/dog-ui.js`, 110 Karten.
 - „Mehrere gleiche tauschen“, Strafkarte, „Stopp!“, „Alle aufdecken & zählen“ (Summen + Punkte: Rufer 0 wenn niedrigste, sonst +10; genau 100 → 50).
 - „↶ Zurück“ nimmt die letzte Aktion zurück.
 
+## Nö! (Ablege-Kartenspiel, ohne Regel-Engine)
+
+104 Karten (`decks/noe/deck.json`, Logik in `js/nope.js`, Oberfläche in `js/nope-ui.js`). Die Website prüft keine Regeln –
+sie verwaltet nur Ziehstapel, Ablage, Hände, Mischen, Austeilen, wer dran ist und „↶ Zurück“.
+
+- Karten stehen in der deck.json unter `cards`: `kind` (`num`, `joker`, `eye` = Durchblick, `reset` = Neustart, `pick` = Auswahl),
+  `colors` (`r`, `y`, `g`, `b` – eine oder zwei), `number`, `count` und optional `image` (Bild im Deck-Ordner).
+  Ohne `image` wird ein einfaches Platzhalter-Design gezeichnet.
+- Handkarten antippen = auswählen (mehrere möglich, die Nummer zeigt die Reihenfolge – die letzte liegt oben),
+  dann auf die Ablage tippen oder ziehen. In der Hand per Ziehen umsortieren oder „Sortieren“.
+- Durchblick-Karten (Auge) liegen auf der Ablage nach unten versetzt; die Karte darunter leuchtet und steht unter der Ablage („gilt: …“).
+- **⋯** am Ziehstapel: mischen, Ablage untermischen, oberste Ablagekarte zurück auf die Hand.
+
 ## Neues Spiel (Deck) hinzufügen
 
 1. Ordner anlegen: `decks/<name>/` (z. B. `decks/phase10/`)

@@ -1418,3 +1418,136 @@ button.sk.can:hover { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--a
   .hsrow.mine { gap: 8px; }
   .hsfan { --step: calc(var(--me) * 0.26); }
 }
+
+/* =====================================================================
+   Ablege-Kartenspiel (Nö!) – ohne Regel-Engine, Fokus auf der Hand
+   ===================================================================== */
+@media (min-width: 1100px) {
+  .nope-game.log-hidden .xbody { grid-template-columns: minmax(0, 1fr) !important; padding-right: 0; }
+}
+.npmain { padding: 10px 10px 24px; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.npmain > * { width: 100%; max-width: 1150px; }
+.npfelt {
+  --me: clamp(62px, min(9.5vw, 15vh), 118px);
+  --mid: clamp(60px, min(12vw, 13vh), 104px);
+  --opp: clamp(22px, min(3.4vw, 4.6vh), 36px);
+  display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 2vh, 18px);
+  padding: clamp(10px, 2vh, 20px) clamp(8px, 2vw, 26px) clamp(12px, 2vh, 20px);
+  border-radius: 48px; border: 1px solid var(--line);
+  background: radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.28) 78%);
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.25);
+}
+.npfelt > section { width: 100%; }
+.nphead { --pc: #fff; display: flex; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+.nphead .spacer { flex: 1; }
+.nphead .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--pc); border: 2px solid #fff; }
+
+/* Mitspieler oben: Name + verdeckter Kartenfächer */
+.npopps { display: flex; flex-wrap: wrap; gap: 12px 18px; justify-content: center; align-items: flex-start; }
+.npopp { --pc: #fff; min-width: 130px; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); border-top: 3px solid var(--pc); border-radius: 12px; padding: 6px 12px 8px; margin-top: var(--lift, 0px); display: flex; flex-direction: column; align-items: center; }
+.npopp .nphead { width: 100%; }
+.npopp.cur { box-shadow: 0 0 0 2px rgba(255, 212, 59, 0.8), 0 0 18px rgba(255, 212, 59, 0.25); }
+.npopp.off { opacity: 0.55; }
+.npfan { position: relative; height: calc(var(--opp) * 1.6); width: calc(var(--opp) + (var(--n) - 1) * var(--opp) * 0.32); margin: 4px 0 2px; }
+.npfan-c { position: absolute; left: calc(var(--i) * var(--opp) * 0.32); top: 0; transform: rotate(var(--r)); transform-origin: 50% 120%; }
+.npfan .nk { --nw: var(--opp); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35); }
+.npcount { font-size: 0.8rem; font-weight: 800; color: var(--ink-soft); }
+
+/* Mitte: Ziehstapel + Ablage */
+.npcenter { display: flex; justify-content: center; }
+.npcircle {
+  display: flex; flex-direction: column; align-items: center;
+  padding: clamp(14px, 3vh, 26px) clamp(30px, 6vw, 70px); border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.12); background: radial-gradient(circle, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.26));
+}
+.nppiles { display: flex; align-items: flex-start; gap: clamp(26px, 6vw, 70px); }
+.nppile { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.nplabel { font-size: 0.75rem; color: var(--ink-soft); display: flex; align-items: center; gap: 4px; }
+.nplabel b { color: #fff; }
+.npmore { font-size: 1rem; padding: 0 6px; line-height: 1.2; }
+.nplast { font-size: 0.72rem; color: var(--ink-soft); }
+.npnum { position: absolute; top: -8px; right: -8px; z-index: 30; background: #fff; color: #1d2a22; font-size: 0.75rem; font-weight: 800; border-radius: 10px; padding: 0 6px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
+.npdraw { position: relative; display: grid; }
+.npdraw > .nk, .npdraw > .npunder { grid-area: 1 / 1; }
+.npdraw .nk { --nw: var(--mid); }
+.npunder .nk { transform: translate(4px, 4px) rotate(3deg); box-shadow: 0 6px 12px rgba(0, 0, 0, 0.35); }
+.npdraw.can { cursor: pointer; }
+.npdraw.can:hover > .nk { transform: translateY(-4px); }
+.npdraw.nppop > .nk { animation: nppop 0.35s ease; }
+.npdraw.npshuf > .nk { animation: npshuf 0.7s ease; }
+.npdraw.npshuf .npunder .nk { animation: npshuf2 0.7s ease; }
+@keyframes nppop { 40% { transform: scale(1.1); } }
+@keyframes npshuf { 25% { transform: translateX(-38%) rotate(-10deg); } 50% { transform: translateX(30%) rotate(8deg); } 75% { transform: translateX(-14%) rotate(-4deg); } }
+@keyframes npshuf2 { 25% { transform: translateX(40%) rotate(10deg); } 50% { transform: translateX(-30%) rotate(-8deg); } 75% { transform: translateX(14%) rotate(4deg); } }
+
+/* Ablage: Karten liegen leicht verdreht aufeinander; eine Durchblick-Karte rutscht nach unten,
+   damit die Karte darunter (die weiter gilt) sichtbar bleibt. */
+.npdisc { --step: calc(var(--mid) * 1.43 * 0.56); position: relative; width: var(--mid); height: calc(var(--mid) * 1.43 + var(--steps) * var(--step)); cursor: pointer; border-radius: 12px; }
+.npdc { position: absolute; left: 0; top: calc(var(--y) * var(--step)); transform: translateX(var(--x)) rotate(var(--r)); }
+.npdc .nk { --nw: var(--mid); }
+.npdc.top { z-index: 20; }
+.npdc.ref .nk { box-shadow: 0 0 0 3px #fff, 0 0 18px 4px rgba(255, 255, 255, 0.55); }
+.npdc.top.nk-eye, .npdc.top .nk-eye { box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55); }
+.npdisc.ok .npdc.top .nk { box-shadow: 0 0 0 3px var(--accent), 0 8px 16px rgba(0, 0, 0, 0.45); }
+.npdisc.drop-hot { outline: 3px solid #fff; outline-offset: 6px; }
+.npdisc.nppop .npdc.top { animation: npdrop 0.35s ease; }
+@keyframes npdrop { 0% { transform: translateY(-30px) scale(1.15); opacity: 0.4; } }
+
+/* Du unten: große Hand */
+.npme { border-top: 1px dashed var(--line); padding-top: clamp(8px, 1.6vh, 14px); }
+.nphead.npmehead { max-width: 720px; margin: 0 auto 6px; }
+.nphand { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(5px, 1vw, 10px); padding: 12px 0 4px; }
+.nphand.many { --me: clamp(52px, min(7.5vw, 12vh), 92px); }
+.nphand .nk { --nw: var(--me); }
+.nphc { position: relative; touch-action: none; cursor: pointer; transition: transform 0.12s; }
+.nphc.sel { transform: translateY(-14px); }
+.nphc.sel .nk { box-shadow: 0 0 0 3px var(--accent), 0 10px 18px rgba(0, 0, 0, 0.45); }
+.nphc.drop-hot .nk { outline: 3px dashed #fff; outline-offset: 3px; }
+.npord { position: absolute; top: -9px; left: -7px; z-index: 25; background: var(--accent); color: var(--accent-ink); font-weight: 900; font-size: 0.8rem; border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
+@media (hover: hover) and (pointer: fine) {
+  .nphc .nk { transform-origin: 50% 100%; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+  .nphc:hover { z-index: 20; }
+  .nphc:hover .nk { transform: scale(1.6); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55); }
+  body.is-dragging .nphc:hover .nk { transform: none; }
+}
+.npacts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; margin-top: 12px; }
+.npshout { background: #e03131; color: #fff; border-color: transparent; font-weight: 900; letter-spacing: 0.04em; }
+.npbar:empty { display: none; }
+.npbar { background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+
+/* Karten (Platzhalter-Design, bis die gemalten Karten da sind) */
+.nk {
+  --nw: 64px; --nc: #333; position: relative; flex: none; width: var(--nw); height: calc(var(--nw) * 1.43); border-radius: calc(var(--nw) * 0.12);
+  border: calc(var(--nw) * 0.05 + 1px) solid #fff; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4); overflow: hidden;
+  display: grid; place-items: center; font-family: system-ui, sans-serif; color: #fff; background: #555;
+  user-select: none; -webkit-user-select: none; transition: transform 0.12s, box-shadow 0.12s;
+}
+.nk.img { background: #fff; }
+.nk.img img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.nkmid { width: 62%; aspect-ratio: 1; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: inset 0 0 0 calc(var(--nw) * 0.03) rgba(0, 0, 0, 0.15); }
+.nkmid b { font-size: calc(var(--nw) * 0.4); font-weight: 900; line-height: 1; color: #222; }
+.nk-num .nkmid b { color: var(--nc); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.15); }
+.nkc { position: absolute; left: 7%; top: 3%; font-size: calc(var(--nw) * 0.2); font-weight: 900; line-height: 1; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
+.nkc2 { left: auto; top: auto; right: 7%; bottom: 3%; transform: rotate(180deg); }
+.nklab { position: absolute; bottom: 5%; left: 0; right: 0; text-align: center; font-size: calc(var(--nw) * 0.13); font-weight: 800; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.nkpick { position: absolute; top: 6%; left: 0; right: 0; text-align: center; font-size: calc(var(--nw) * 0.14); font-weight: 900; }
+.nk-joker .nkmid b { color: #f59f00; text-shadow: 0 0 2px #7048e8, 0 2px 0 #7048e8; }
+.nk-eye .nkmid { color: var(--nc); }
+.nk-eye .npeye { width: 82%; }
+.nk-reset, .nk-pick { background: radial-gradient(circle at 50% 40%, #495057, #212529); }
+.nk-reset .nkmid b { color: #12b886; }
+.nk-pick .nkmid b { color: #f76707; }
+.nk.back { background: repeating-linear-gradient(-45deg, #3b1f63 0 7px, #4c2a80 7px 14px); border-color: #fff; }
+.nk.back .nkb { font-weight: 900; font-size: calc(var(--nw) * 0.3); color: #ffd43b; transform: rotate(-18deg); text-shadow: 0 2px 0 #c92a2a, 0 3px 6px rgba(0, 0, 0, 0.5); }
+.nk.slot { background: transparent; border: 2px dashed rgba(255, 255, 255, 0.3); box-shadow: none; color: rgba(255, 255, 255, 0.4); font-size: 0.75rem; font-weight: 700; }
+.nk.dragging { opacity: 0.35; }
+.nk.npghost { position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none; box-shadow: 0 16px 30px rgba(0, 0, 0, 0.5); }
+.np-cards { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 8px 0 12px; }
+.np-cards .nk { --nw: 62px; }
+@media (max-width: 700px) {
+  .npmain { padding: 6px 4px 90px; }
+  .npfelt { border-radius: 26px; --me: clamp(54px, 17vw, 84px); --mid: clamp(56px, 18vw, 80px); --opp: clamp(18px, 5vw, 26px); }
+  .nphand.many { --me: clamp(44px, 13vw, 64px); }
+  .npopp { margin-top: 0; padding: 5px 8px 6px; min-width: 100px; }
+  .npcircle { padding: 12px 18px; border-radius: 40px; }
+}
