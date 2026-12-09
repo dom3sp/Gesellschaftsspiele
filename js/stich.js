@@ -1,7 +1,7 @@
 // Stich-Ansage-Spiel ("Kaperfahrt") – Zustand, läuft nur beim Host.
 // Bewusst ohne strenge Regel-Engine: Karten austeilen, Stiche ansagen, Karten ausspielen,
 // Stich vergeben (mit Vorschlag), Spielblock mit automatischer Punktezählung, Zurück.
-// Bei 2 Spielern spielt die Kuh als dritter, neutraler Platz mit (ohne Ansage, ohne Punkte).
+// Bei 2 Spielern spielt Lotta als dritter, neutraler Platz mit (ohne Ansage, ohne Punkte).
 
 import { rid } from './game.js';
 
@@ -12,7 +12,7 @@ const randInt = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = randInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 export const DUMMY = 'kuh';
-export const DUMMY_NAME = 'Kuh';
+export const DUMMY_NAME = 'Lotta';
 const SEAT_COLORS = ['#f08c00', '#4dabf7', '#69db7c', '#da77f2', '#ff8787', '#ffd43b', '#38d9a9', '#a9e34b'];
 
 // Farben: Schwarz (Piratenflagge) ist Trumpf
@@ -33,13 +33,13 @@ export const SPECIAL = {
 export const RULES = [
   'Runde 1: jeder bekommt 1 Karte, Runde 2: 2 Karten usw. (die Anzahl kann man vor dem Austeilen auch frei wählen).',
   'Vor dem Ausspielen sagt jeder an, wie viele Stiche er machen will. Die Ansagen werden erst gezeigt, wenn alle angesagt haben.',
-  'Jede Runde fängt ein anderer Spieler an (die Kuh nie). Danach spielt jeder eine Karte – die Reihenfolge haltet ihr selbst ein, die Website gibt sie nicht vor. Wer den Stich bekommt, spielt als Nächstes aus.',
+  'Jede Runde fängt ein anderer Spieler an (Lotta nie). Danach spielt jeder eine Karte – die Reihenfolge haltet ihr selbst ein, die Website gibt sie nicht vor. Wer den Stich bekommt, spielt als Nächstes aus.',
   'Farbe bedienen: Die erste Farbkarte bestimmt die Farbe. Wer sie hat, muss sie bedienen – Sonderkarten darf man aber immer spielen. Schwarz (Piratenflagge) ist Trumpf.',
   'Flucht (5×) verliert immer. Piraten (5×) schlagen alle Farbkarten und Meerjungfrauen. Meerjungfrauen (2×) schlagen alle Farbkarten und den Kapitän. Der Kapitän (1×) schlägt alles außer den Meerjungfrauen.',
   'Seeräuberin (1×): beim Ausspielen wählen – als Pirat oder als Flucht.',
   'Liegen Kapitän, Pirat und Meerjungfrau im selben Stich, gewinnt die Meerjungfrau. Bei mehreren gleichen Sonderkarten gewinnt die zuerst gespielte.',
   'Punkte: Ansage genau getroffen → 20 pro Stich. Daneben → –10 pro Stich Abweichung. 0 angesagt und geschafft → 10 × Kartenanzahl der Runde, sonst –10 × Kartenanzahl.',
-  'Zu zweit spielt die Kuh mit: Sie bekommt genauso viele Karten, ihre oberste Karte wird aufgedeckt, wenn sie an der Reihe ist. Sie sagt nichts an und bekommt keine Punkte – ihre Stiche fehlen einfach den anderen.',
+  'Zu zweit spielt Lotta mit: Sie bekommt genauso viele Karten, ihre oberste Karte wird aufgedeckt, wenn sie an der Reihe ist. Sie sagt nichts an und bekommt keine Punkte – ihre Stiche fehlen einfach den anderen.',
 ];
 
 function log(s, text) {
@@ -128,7 +128,7 @@ function deal(s, size) {
   for (const p of s.players) if (!s.hands[p.id]) s.hands[p.id] = [];
   s.round++;
   s.size = size;
-  // Wer anfängt, wechselt jede Runde reihum zwischen den echten Spielern – die Kuh fängt nie an.
+  // Wer anfängt, wechselt jede Runde reihum zwischen den echten Spielern – Lotta fängt nie an.
   s.starter = ((s.starter ?? -1) + 1) % s.players.length;
   s.bids = {};
   s.won = Object.fromEntries(seats.map((id) => [id, 0]));
@@ -137,7 +137,7 @@ function deal(s, size) {
   s.leader = s.players[s.starter].id;
   s.turn = null;
   s.phase = 'bid';
-  log(s, `Runde ${s.round}: ${size} ${size === 1 ? 'Karte' : 'Karten'} für jeden${seats.includes(DUMMY) ? ' (die Kuh spielt mit)' : ''} – jetzt Stiche ansagen`);
+  log(s, `Runde ${s.round}: ${size} ${size === 1 ? 'Karte' : 'Karten'} für jeden${seats.includes(DUMMY) ? ' (Lotta spielt mit)' : ''} – jetzt Stiche ansagen`);
 }
 
 function finishRound(s, events) {
@@ -155,7 +155,7 @@ function finishRound(s, events) {
   s.phase = 'deal';
   s.turn = null;
   s.nextSize = Math.min(s.size + 1, Math.floor(Object.keys(s.cards).length / Math.max(s.seats.length, 3)));
-  log(s, `Runde ${s.round} vorbei: ${parts.join(' · ')}${row.dummy != null ? ` · Kuh ${row.dummy} Stich${row.dummy === 1 ? '' : 'e'}` : ''}`);
+  log(s, `Runde ${s.round} vorbei: ${parts.join(' · ')}${row.dummy != null ? ` · Lotta ${row.dummy} Stich${row.dummy === 1 ? '' : 'e'}` : ''}`);
   events.push({ kind: 'stRound', round: s.round });
 }
 
@@ -225,7 +225,7 @@ function applyInner(s, deck, pid, a, events) {
     } else as = undefined;
     h.splice(i, 1);
     s.trick.push({ who, cid, as });
-    log(s, `${who === DUMMY ? '🐮 Die Kuh deckt auf' : `${seatName(s, who)} spielt`}: ${cardLabel(k, as)}`);
+    log(s, `${who === DUMMY ? '🐮 Lotta deckt auf' : `${seatName(s, who)} spielt`}: ${cardLabel(k, as)}`);
     events.push({ kind: 'stPlay', who });
   };
 
@@ -276,10 +276,10 @@ function applyInner(s, deck, pid, a, events) {
 
     case 'dummy': {
       needStarted();
-      if (s.phase !== 'play' || !s.seats.includes(DUMMY)) throw fail('Gerade kann die Kuh nicht spielen.');
-      if (s.trick.some((x) => x.who === DUMMY)) throw fail('Die Kuh hat in diesem Stich schon eine Karte gelegt.');
+      if (s.phase !== 'play' || !s.seats.includes(DUMMY)) throw fail('Gerade kann Lotta nicht spielen.');
+      if (s.trick.some((x) => x.who === DUMMY)) throw fail('Lotta hat in diesem Stich schon eine Karte gelegt.');
       const h = s.hands[DUMMY];
-      if (!h.length) throw fail('Die Kuh hat keine Karten mehr.');
+      if (!h.length) throw fail('Lotta hat keine Karten mehr.');
       playFrom(DUMMY, h[0]);
       void N;
       break;

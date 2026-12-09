@@ -1,5 +1,5 @@
 // Oberfläche für das Stich-Ansage-Spiel: runder Spieltisch – du unten, die anderen oben im Bogen,
-// die Kuh (zu zweit) mittig an der Seite. Gespielte Karten liegen groß vor dem jeweiligen Platz.
+// Lotta (zu zweit) mittig an der Seite. Gespielte Karten liegen groß vor dem jeweiligen Platz.
 // Keine feste Reihenfolge: jeder legt seine Karte, wann er will.
 import { q, esc, modal, listModal, confirmModal, lobbyHtml, toggleLog, applyLog, toast } from './ui.js';
 import { RULES, SUITS, SPECIAL, DUMMY, cardLabel } from './stich.js';
@@ -106,11 +106,11 @@ export function render() {
 }
 
 // ---------- Tisch ----------
-// Plätze: du unten, andere im Bogen oben (links → rechts in Spielreihenfolge), die Kuh rechts mittig.
+// Plätze: du unten, andere im Bogen oben (links → rechts in Spielreihenfolge), Lotta rechts mittig.
 function layout(v) {
   const seats = v.seats.length ? v.seats : [
     ...v.players.map((p) => ({ id: p.id, name: p.name, color: p.color, count: 0, won: 0, bid: null, hasBid: false })),
-    ...(v.players.length === 2 ? [{ id: DUMMY, name: 'Kuh', dummy: true, count: 0, won: 0 }] : []),
+    ...(v.players.length === 2 ? [{ id: DUMMY, name: 'Lotta', dummy: true, count: 0, won: 0 }] : []),
   ];
   const real = seats.filter((x) => !x.dummy);
   const meIdx = real.findIndex((x) => x.id === v.me);
@@ -165,12 +165,12 @@ function renderTable() {
 function dummySeatHtml(v, st, p) {
   const { inTrick, full } = info();
   const can = v.phase === 'play' && v.seats.length && !inTrick(DUMMY) && !full && st.count > 0;
-  const img = C.ui.deck.dummyImage ? `<img class="skuh-img" src="${esc(C.ui.deck.base + C.ui.deck.dummyImage)}" alt="Kuh">` : '<span class="skuh-emoji" aria-hidden="true">🐮</span>';
+  const img = C.ui.deck.dummyImage ? `<img class="skuh-img" src="${esc(C.ui.deck.base + C.ui.deck.dummyImage)}" alt="Lotta">` : '<span class="skuh-emoji" aria-hidden="true">🐮</span>';
   return `<div class="sseat s-right sdummy" data-seat="${DUMMY}" style="left:${p.x}%;top:${p.y}%">
     <div class="skuh">${img}
-      <button class="skuh-stack${can ? ' can' : ''}" ${can ? 'data-act="dummy"' : 'disabled'} title="${can ? 'Karte der Kuh aufdecken' : ''}">${st.count ? `${cardHtml(null)}<span class="skuh-count">${st.count}</span>` : '<div class="sk slot"></div>'}</button>
+      <button class="skuh-stack${can ? ' can' : ''}" ${can ? 'data-act="dummy"' : 'disabled'} title="${can ? 'Karte von Lotta aufdecken' : ''}">${st.count ? `${cardHtml(null)}<span class="skuh-count">${st.count}</span>` : '<div class="sk slot"></div>'}</button>
     </div>
-    <div class="sname"><b>Kuh</b></div>
+    <div class="sname"><b>Lotta</b></div>
     ${v.seats.length ? `<div class="sstats"><span>Stiche <b>${st.won}</b></span></div>` : ''}
     ${can ? '<div class="skuh-hint">antippen zum Aufdecken</div>' : ''}
   </div>`;
@@ -190,7 +190,7 @@ function renderBar() {
         <button class="btn" data-size="1"${n >= v.maxSize ? ' disabled' : ''}>+</button>
         <button class="btn primary big" data-act="deal" data-n="${n}">Austeilen</button>
       </div>
-      <div class="sbar-row small">${v.players.length === 2 ? '<span class="muted">Die Kuh bekommt genauso viele Karten.</span>' : ''}
+      <div class="sbar-row small">${v.players.length === 2 ? '<span class="muted">Lotta bekommt genauso viele Karten.</span>' : ''}
         ${v.sheet.length && !v.finished ? '<button class="btn ghost small" data-act="endGame">Spiel beenden & Sieger küren</button>' : ''}</div>`;
     return;
   }
