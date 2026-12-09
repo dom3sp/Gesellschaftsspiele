@@ -233,6 +233,7 @@ export function render() {
     document.getElementById('app').innerHTML = skeleton();
     g = q('#game.dog-game');
     bind(g);
+    new ResizeObserver(fitBoard).observe(q('.xmain', g));
   }
   const key = `${v.game}:${v.roundNo}:${v.turn}:${v.phase}`;
   if (key !== lastKey) { lastKey = key; picked = null; if (!v.seven) { selCard = null; jokerAs = null; } }
@@ -261,6 +262,22 @@ export function render() {
   }).replace(/<p class="muted small-text">Du kannst auch schon alleine starten[^<]*<\/p>/, '')
     .replace('<button class="btn ghost" data-act="leave">', `<p class="muted small-text">Zu viert oder zu sechst: Teams (gegenüber). Zu zweit, dritt oder fünft: jeder für sich. Alle müssen vor dem Start im Raum sein.</p><button class="btn ghost" data-act="leave">`);
   q('#status').hidden = !ui.lost;
+  fitBoard();
+}
+
+// Brett so groß wie möglich, aber immer ganz sichtbar (ohne Scrollen):
+// begrenzt durch die freie Höhe zwischen Kopfzeile und Hand und – nebeneinander – durch die Breite neben dem Seitenteil.
+const STACKED = '(max-width: 759px), (orientation: portrait) and (max-width: 1000px)';
+function fitBoard() {
+  const g = q('#game.dog-game');
+  const main = g && q('.xmain', g);
+  if (!main) return;
+  const cs = getComputedStyle(main);
+  const h = main.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const w = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const side = window.matchMedia(STACKED).matches ? 0 : 320 + 16; // rechte Spalte (mind. 320px) + Abstand
+  const bs = Math.floor(Math.max(200, Math.min(h, w - side)));
+  if (g.style.getPropertyValue('--bs') !== `${bs}px`) g.style.setProperty('--bs', `${bs}px`);
 }
 
 function renderPanel() {
