@@ -125,6 +125,16 @@ sie verwaltet nur Ziehstapel, Ablage, Hände, Mischen, Austeilen, wer dran ist u
 - Durchblick-Karten (Auge) liegen auf der Ablage nach unten versetzt; die Karte darunter leuchtet und steht unter der Ablage („gilt: …“).
 - **⋯** am Ziehstapel: mischen, Ablage untermischen, oberste Ablagekarte zurück auf die Hand.
 
+## Tiefflieger (Auslage-Kartenspiel, −2 bis 12)
+
+150 Karten (−2 ×5, −1 ×10, 0 ×15, 1–12 je ×10), `decks/tiefflieger/`, Logik in `js/skyjo.js`, Oberfläche in `js/skyjo-ui.js`.
+Fürs Querformat gebaut (Mac, iPad): links die Gegner (Auslage um 180° gedreht, zum Gegner hin), Mitte Ziehstapel/Ablage, rechts groß die eigenen 3 × 4 Karten.
+Die Kartengröße wird aus dem freien Platz berechnet – kein Scrollen. Hochkant: untereinander.
+
+- Die Website führt den Zug: Ziehstapel oder Ablage antippen → eigene Karte antippen = tauschen, oder (nur gezogene Karte) Ablage antippen = abwerfen und eine verdeckte Karte aufdecken. Ziehen per Finger/Maus geht auch.
+- Spalten mit 3 gleichen offenen Karten werden entfernt; Rundenende, Verdoppeln (Beender nicht allein am wenigsten, Punkte > 0), Punkteliste und Spielende ab 100 Punkten laufen automatisch.
+- Gemalte Karten: in der deck.json `"images": { "-2": "cards/m2.jpg", …, "12": "cards/12.jpg" }` und `"back": "cards/back.jpg"` eintragen. Ohne Bilder wird ein Platzhalter gezeichnet.
+
 ## Neues Spiel (Deck) hinzufügen
 
 1. Ordner anlegen: `decks/<name>/` (z. B. `decks/phase10/`)

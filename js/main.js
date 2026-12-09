@@ -10,6 +10,7 @@ import * as Cabo from './cabo.js';
 import * as Stich from './stich.js';
 import * as Stapel from './stapel.js';
 import * as Nope from './nope.js';
+import * as Skyjo from './skyjo.js';
 import { initDiceUI, render as renderDice, onDiceEvent } from './dice-ui.js';
 import { initCrossUI, render as renderCross, onCrossEvent } from './cross-ui.js';
 import { initKlecksUI, render as renderKlecks, onKlecksEvent } from './klecks-ui.js';
@@ -19,13 +20,14 @@ import { initCaboUI, render as renderCabo, onCaboEvent } from './cabo-ui.js';
 import { initStichUI, render as renderStich, onStichEvent } from './stich-ui.js';
 import { initStapelUI, render as renderStapel, onStapelEvent } from './stapel-ui.js';
 import { initNopeUI, render as renderNope, onNopeEvent } from './nope-ui.js';
+import { initSkyjoUI, render as renderSkyjo, onSkyjoEvent } from './skyjo-ui.js';
 
 const { rid } = Cards;
 const $app = document.getElementById('app');
 // Kartenspiele und Würfelspiele haben je eigene Spiellogik mit gleicher Schnittstelle.
-const ENGINES = { dice: Dice, cross: Cross, klecks: Klecks, phasen: Phasen, dog: Dog, cabo: Cabo, stich: Stich, stapel: Stapel, nope: Nope };
+const ENGINES = { dice: Dice, cross: Cross, klecks: Klecks, phasen: Phasen, dog: Dog, cabo: Cabo, stich: Stich, stapel: Stapel, nope: Nope, skyjo: Skyjo };
 // stapel: bisher nur Classic – sobald die Extreme-Version dazukommt, hier herausnehmen
-const NO_VARIANTS = new Set(['dog', 'cabo', 'stich', 'stapel', 'nope']);
+const NO_VARIANTS = new Set(['dog', 'cabo', 'stich', 'stapel', 'nope', 'skyjo']);
 const engine = (deck) => ENGINES[deck.type] || Cards;
 const hasVariants = (deck) => !!ENGINES[deck.type] && !NO_VARIANTS.has(deck.type);
 
@@ -414,6 +416,7 @@ function renderGame() {
   if (d.type === 'stich') return renderStich();
   if (d.type === 'stapel') return renderStapel();
   if (d.type === 'nope') return renderNope();
+  if (d.type === 'skyjo') return renderSkyjo();
   let g = q('#game');
   if (!g) {
     $app.innerHTML = skeleton();
@@ -678,6 +681,7 @@ function showEvent(ev) {
   onStichEvent(ev);
   onStapelEvent(ev);
   onNopeEvent(ev);
+  onSkyjoEvent(ev);
   if (ev.kind === 'undo') {
     toast(`↶ ${ev.name} hat zurückgenommen: ${ev.label}`);
   } else if (ev.kind === 'shout') {
@@ -898,6 +902,7 @@ initCaboUI({ ui, act, copyLink, leave, openRename });
 initStichUI({ ui, act, copyLink, leave, openRename });
 initStapelUI({ ui, act, copyLink, leave, openRename });
 initNopeUI({ ui, act, copyLink, leave, openRename });
+initSkyjoUI({ ui, act, copyLink, leave, openRename });
 
 // Nach Neuladen automatisch wieder in den Raum (gleicher Platz, gleiche Karten).
 const active = store.get('kt-active', 'session');

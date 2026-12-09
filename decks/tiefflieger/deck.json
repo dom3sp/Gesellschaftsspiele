@@ -1,0 +1,22 @@
+{
+  "type": "skyjo",
+  "name": "Tiefflieger",
+  "description": "12 Karten in 3 Reihen vor dir, anfangs verdeckt: Tausche hohe gegen niedrige Karten, sammle 3 gleiche in einer Spalte – wer am Ende am wenigsten Punkte hat, gewinnt.",
+  "tagline": "150 Karten · −2 bis 12",
+  "minPlayers": 2,
+  "maxPlayers": 8,
+  "aspect": 0.714,
+  "images": {},
+  "rules": [
+    "Jeder bekommt 12 verdeckte Karten in 3 Reihen à 4. Die oberste Karte vom Ziehstapel liegt offen auf der Ablage.",
+    "Zu Beginn deckt jeder 2 seiner Karten auf. Wer die höchste Summe offen hat, fängt an. In den nächsten Runden beginnt, wer die letzte Runde beendet hat.",
+    "Wer dran ist, nimmt entweder die oberste Ablagekarte – dann muss er sie gegen eine eigene Karte (offen oder verdeckt) tauschen –",
+    "… oder zieht vom Ziehstapel. Diese Karte darf er gegen eine eigene tauschen ODER abwerfen und dafür eine eigene verdeckte Karte aufdecken.",
+    "Die ausgetauschte Karte kommt immer offen auf die Ablage.",
+    "Liegen in einer Spalte 3 gleiche offene Karten, fliegt die ganze Spalte auf die Ablage.",
+    "Hat jemand alle Karten aufgedeckt, hat jeder andere noch genau einen Zug. Dann werden alle Karten aufgedeckt und gezählt.",
+    "Wer die Runde beendet hat, aber nicht allein am wenigsten Punkte hat, bekommt seine Punkte doppelt (nur wenn sie über 0 liegen).",
+    "Das Spiel endet, sobald jemand 100 Punkte oder mehr hat. Wer dann am wenigsten Punkte hat, gewinnt.",
+    "Ist der Ziehstapel leer, wird die Ablage (bis auf die oberste Karte) neu gemischt."
+  ]
+}

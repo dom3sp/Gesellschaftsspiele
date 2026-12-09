@@ -1552,3 +1552,112 @@ button.sk.can:hover { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--a
   .npopp { margin-top: 0; padding: 5px 8px 6px; min-width: 100px; }
   .npcircle { padding: 12px 18px; border-radius: 40px; }
 }
+
+/* =====================================================================
+   Auslage-Spiel (Tiefflieger) – Querformat: Gegner links, Stapel Mitte, du rechts
+   ===================================================================== */
+@media (min-width: 1100px) {
+  .skyjo-game.log-hidden .xbody { grid-template-columns: minmax(0, 1fr) !important; padding-right: 0; }
+}
+.skbody {
+  --mw: 80px; --ow: 50px; --pw: 70px; --ok: 1; --center: 200px;
+  min-height: 0; height: 100%; padding: 12px 14px; display: grid; gap: 20px; align-items: center;
+  grid-template-columns: minmax(0, 1fr) var(--center) auto;
+}
+.skbody > section { min-width: 0; }
+
+/* Gegner links: Auslage um 180° gedreht (zeigt zum Gegner) */
+.skopps { display: grid; grid-template-columns: repeat(var(--ok), max-content); gap: 10px 12px; justify-content: center; align-content: center; }
+.skopp { --pc: #fff; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); border-top: 3px solid var(--pc); border-radius: 12px; padding: 5px 8px 8px; }
+.skopp.cur { box-shadow: 0 0 0 2px rgba(255, 212, 59, 0.8), 0 0 18px rgba(255, 212, 59, 0.25); }
+.skopp.off { opacity: 0.55; }
+.skopp .sk { --w: var(--ow); }
+.skgrid.flip { transform: rotate(180deg); }
+.skhead { --pc: #fff; display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 0.85rem; white-space: nowrap; }
+.skhead .spacer { flex: 1; min-width: 6px; }
+.skhead .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--pc); border: 2px solid #fff; flex: none; }
+.skhead .muted { font-size: 0.78rem; }
+
+/* Raster 3 × 4 */
+.skgrid { display: grid; grid-template-columns: repeat(4, max-content); gap: calc(var(--w, 60px) * 0.08); width: max-content; }
+.skopp .skgrid, .skopp .sk { --w: var(--ow); }
+.skmine .skgrid, .skmine .sk { --w: var(--mw); }
+.skcell { position: relative; border-radius: 10px; }
+.skcell.pick { cursor: pointer; }
+.skcell.pick .sk { box-shadow: 0 0 0 2px rgba(255, 212, 59, 0.75), 0 4px 10px rgba(0, 0, 0, 0.4); }
+.skcell.pick:hover .sk { transform: translateY(-4px); box-shadow: 0 0 0 3px var(--accent), 0 8px 16px rgba(0, 0, 0, 0.45); }
+.skcell.drop-hot .sk { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* Mitte */
+.skcenter { display: flex; justify-content: center; }
+.skmid { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+.skmid .sk { --w: var(--pw); }
+.skpiles { display: flex; gap: 12px; justify-content: center; }
+.skpile, .skholdwrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.sklabel { font-size: 0.72rem; color: var(--ink-soft); }
+.skdraw { position: relative; display: grid; }
+.skdraw > .sk, .skdraw > .skunder { grid-area: 1 / 1; }
+.skunder .sk { transform: translate(3px, 3px) rotate(2deg); }
+.skdraw.can, .skdisc.can, .skdisc.drop { cursor: pointer; }
+.skdraw.can > .sk, .skdisc.can .sk { animation: skglow 1.3s ease-in-out infinite; }
+.skdisc.drop .sk, .skdisc.drop .slot { box-shadow: 0 0 0 3px #ff8787, 0 6px 14px rgba(0, 0, 0, 0.4); }
+.skdisc.drop-hot { outline: 3px solid #fff; outline-offset: 4px; border-radius: 10px; }
+@keyframes skglow { 50% { box-shadow: 0 0 0 3px var(--accent), 0 0 16px var(--accent); transform: translateY(-2px); } }
+.sknum { position: absolute; top: -8px; right: -8px; z-index: 5; background: #fff; color: #1d2a22; font-size: 0.72rem; font-weight: 800; border-radius: 10px; padding: 0 6px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
+.skhold.on .sk { box-shadow: 0 0 0 3px #fff, 0 10px 22px rgba(0, 0, 0, 0.5); }
+.skhold.mine { cursor: grab; touch-action: none; }
+.skhold:not(.on) .slot { opacity: 0.35; }
+.skhint { margin: 0; text-align: center; font-size: 0.88rem; color: var(--ink-soft); max-width: 260px; }
+.skhint.me { color: #fff; font-weight: 700; }
+.sklast { background: #c92a2a; color: #fff; font-weight: 800; font-size: 0.8rem; border-radius: 10px; padding: 4px 10px; text-align: center; }
+.skpanel { background: rgba(0, 0, 0, 0.3); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center; width: 100%; }
+.skpanel h3 { margin: 0; }
+.skpanel .btn { white-space: normal; max-width: 100%; }
+.sktable { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+.sktable th, .sktable td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+.sktable td.num, .sktable th:not(:first-child) { text-align: right; }
+.sktable .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--pc); }
+.sktable.full td, .sktable.full th { color: inherit; border-color: #d4ddd6; }
+.sktable tr.sum td { border-top: 2px solid currentColor; }
+.skdbl { color: #e03131; font-weight: 900; }
+
+/* Du rechts */
+.skme { display: flex; justify-content: center; }
+.skmine { --pc: #fff; background: rgba(0, 0, 0, 0.18); border: 1px solid var(--line); border-top: 3px solid var(--pc); border-radius: 14px; padding: 8px 10px 10px; }
+.skmine.cur { box-shadow: 0 0 0 2px rgba(255, 212, 59, 0.8), 0 0 22px rgba(255, 212, 59, 0.25); }
+.skmine .skhead { font-size: 0.95rem; }
+
+/* Karten (Platzhalter, bis die gemalten Karten da sind) */
+.sk {
+  --w: 60px; position: relative; flex: none; width: var(--w); height: calc(var(--w) * 1.4); border-radius: calc(var(--w) * 0.12);
+  border: calc(var(--w) * 0.045 + 1px) solid #fff; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4); overflow: hidden;
+  display: grid; place-items: center; font-family: system-ui, sans-serif; color: #fff; background: #555;
+  user-select: none; -webkit-user-select: none; transition: transform 0.12s, box-shadow 0.12s;
+}
+.sk.img { background: #fff; }
+.sk.img img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.sk .skn { font-size: calc(var(--w) * 0.46); font-weight: 900; line-height: 1; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); }
+.sk .skc { position: absolute; left: 7%; top: 4%; font-size: calc(var(--w) * 0.17); font-weight: 900; line-height: 1; }
+.sk .skc2 { left: auto; top: auto; right: 7%; bottom: 4%; transform: rotate(180deg); }
+.sk.t-neg { background: linear-gradient(160deg, #5f3dc4, #364fc7); }
+.sk.t-zero { background: linear-gradient(160deg, #66d9e8, #22b8cf); }
+.sk.t-low { background: linear-gradient(160deg, #69db7c, #2f9e44); }
+.sk.t-mid { background: linear-gradient(160deg, #ffe066, #f59f00); color: #3b2a00; }
+.sk.t-high { background: linear-gradient(160deg, #ff8787, #e03131); }
+.sk.back { background: radial-gradient(circle at 30% 25%, #a5d8ff, #1c7ed6 60%, #1864ab); }
+.sk.back .skb { font-size: calc(var(--w) * 0.42); color: #fff; transform: rotate(-20deg); text-shadow: 0 2px 4px rgba(0, 0, 0, 0.35); }
+.sk.slot { background: transparent; border: 2px dashed rgba(255, 255, 255, 0.28); box-shadow: none; color: rgba(255, 255, 255, 0.4); font-size: 0.72rem; font-weight: 700; }
+.sk.gone { visibility: hidden; }
+.sk.skpop { animation: skpop 0.4s ease; }
+@keyframes skpop { 40% { transform: scale(1.12); } }
+.sk.dragging { opacity: 0.35; }
+.sk.skghost { position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none; box-shadow: 0 16px 30px rgba(0, 0, 0, 0.5); }
+.sk-cards { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 8px 0; }
+.sk-cards > div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.sk-cards .sk { --w: 46px; }
+
+/* Hochkant / schmal: untereinander */
+.skbody.stacked { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding: 8px 6px 20px; }
+.skbody.stacked .skmid { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+.skbody.stacked .skhint { flex-basis: 100%; max-width: none; }
+.skbody.stacked .sklast { flex-basis: 100%; }
