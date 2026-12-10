@@ -1,4 +1,5 @@
 {
+  "tile": "kachel.jpg",
   "type": "dobble",
   "name": "Doppelblick",
   "description": "Runde Karten voller Symbole: Je zwei Karten haben immer genau ein Symbol gemeinsam. Wer es zuerst findet, legt seine Karte in die Mitte – wer zuerst alle los ist, gewinnt.",
