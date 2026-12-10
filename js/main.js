@@ -12,6 +12,7 @@ import * as Stapel from './stapel.js';
 import * as Nope from './nope.js';
 import * as Skyjo from './skyjo.js';
 import * as Dobble from './dobble.js';
+import * as Clever from './clever.js';
 import { initDiceUI, render as renderDice, onDiceEvent } from './dice-ui.js';
 import { initCrossUI, render as renderCross, onCrossEvent } from './cross-ui.js';
 import { initKlecksUI, render as renderKlecks, onKlecksEvent } from './klecks-ui.js';
@@ -23,13 +24,14 @@ import { initStapelUI, render as renderStapel, onStapelEvent } from './stapel-ui
 import { initNopeUI, render as renderNope, onNopeEvent } from './nope-ui.js';
 import { initSkyjoUI, render as renderSkyjo, onSkyjoEvent } from './skyjo-ui.js';
 import { initDobbleUI, render as renderDobble, onDobbleEvent } from './dobble-ui.js';
+import { initCleverUI, render as renderClever, onCleverEvent } from './clever-ui.js';
 
 const { rid } = Cards;
 const $app = document.getElementById('app');
 // Kartenspiele und Würfelspiele haben je eigene Spiellogik mit gleicher Schnittstelle.
-const ENGINES = { dice: Dice, cross: Cross, klecks: Klecks, phasen: Phasen, dog: Dog, cabo: Cabo, stich: Stich, stapel: Stapel, nope: Nope, skyjo: Skyjo, dobble: Dobble };
+const ENGINES = { dice: Dice, cross: Cross, klecks: Klecks, phasen: Phasen, dog: Dog, cabo: Cabo, stich: Stich, stapel: Stapel, nope: Nope, skyjo: Skyjo, dobble: Dobble, clever: Clever };
 // stapel: bisher nur Classic – sobald die Extreme-Version dazukommt, hier herausnehmen
-const NO_VARIANTS = new Set(['dog', 'cabo', 'stich', 'stapel', 'nope', 'skyjo', 'dobble']);
+const NO_VARIANTS = new Set(['dog', 'cabo', 'stich', 'stapel', 'nope', 'skyjo', 'dobble', 'clever']);
 const engine = (deck) => ENGINES[deck.type] || Cards;
 const hasVariants = (deck) => !!ENGINES[deck.type] && !NO_VARIANTS.has(deck.type);
 
@@ -420,6 +422,7 @@ function renderGame() {
   if (d.type === 'nope') return renderNope();
   if (d.type === 'skyjo') return renderSkyjo();
   if (d.type === 'dobble') return renderDobble();
+  if (d.type === 'clever') return renderClever();
   let g = q('#game');
   if (!g) {
     $app.innerHTML = skeleton();
@@ -686,6 +689,7 @@ function showEvent(ev) {
   onNopeEvent(ev);
   onSkyjoEvent(ev);
   onDobbleEvent(ev);
+  onCleverEvent(ev);
   if (ev.kind === 'undo') {
     toast(`↶ ${ev.name} hat zurückgenommen: ${ev.label}`);
   } else if (ev.kind === 'shout') {
@@ -908,6 +912,7 @@ initStapelUI({ ui, act, copyLink, leave, openRename });
 initNopeUI({ ui, act, copyLink, leave, openRename });
 initSkyjoUI({ ui, act, copyLink, leave, openRename });
 initDobbleUI({ ui, act, copyLink, leave, openRename });
+initCleverUI({ ui, act, copyLink, leave, openRename });
 
 // Nach Neuladen automatisch wieder in den Raum (gleicher Platz, gleiche Karten).
 const active = store.get('kt-active', 'session');

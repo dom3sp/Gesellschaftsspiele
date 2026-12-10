@@ -1,0 +1,9 @@
+{
+  "type": "clever",
+  "name": "Schlaufuchs",
+  "description": "Würfel clever auswählen, in fünf Farbbereichen eintragen und Bonusketten auslösen – die kleinen Würfel bekommen die anderen.",
+  "tagline": "6 Würfel · Block mit 5 Farbbereichen",
+  "minPlayers": 1,
+  "maxPlayers": 4,
+  "aspect": 1
+}

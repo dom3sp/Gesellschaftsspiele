@@ -139,6 +139,19 @@ Die Kartengröße wird aus dem freien Platz berechnet – kein Scrollen. Hochkan
 - Spalten mit 3 gleichen offenen Karten werden entfernt; Rundenende, Verdoppeln (Beender nicht allein am wenigsten, Punkte > 0), Punkteliste und Spielende ab 100 Punkten laufen automatisch.
 - Gemalte Karten: in der deck.json `"images": { "-2": "cards/m2.jpg", …, "12": "cards/12.jpg" }` und `"back": "cards/back.jpg"` eintragen. Ohne Bilder wird ein Platzhalter gezeichnet.
 
+## Schlaufuchs (Würfelspiel mit fünf Farbbereichen)
+
+`decks/schlaufuchs/`, Logik in `js/clever.js`, Oberfläche in `js/clever-ui.js`. 1–4 Spieler, 6 Würfel (weiß, gelb, blau,
+grün, orange, lila). 6 Runden (1–2 Spieler), 5 (3 Spieler), 4 (4 Spieler).
+
+- Aktiv: bis zu 3 Würfe, jeweils einen Würfel nehmen (kommt aufs Würfelfeld), alle kleineren kommen aufs Silbertablett.
+  Danach nehmen die anderen gleichzeitig je einen Würfel vom Tablett; alle tippen „Fertig“, dann ist der Nächste dran.
+- Jeder genommene Würfel wird sofort eingetragen: die passenden Felder auf dem eigenen Block leuchten. Die Website prüft
+  alle Bereichsregeln (Gelb/Blau beliebig, Grün ≥, Orange ×2/×3, Lila aufsteigend), vergibt Boni samt Ketten, Füchse,
+  Neu-würfeln (↻) und Extra-Würfel (+1) und rechnet die Punkte.
+- Solo: nach dem aktiven Zug ein Passiv-Wurf, die 3 niedrigsten Würfel liegen auf dem Tablett.
+- Host kann für Spieler, die offline sind, würfeln bzw. sie überspringen. „↶ Zurück“ geht bis zum letzten Wurf zurück.
+
 ## Doppelblick (Reaktionsspiel mit runden Karten)
 
 `decks/doppelblick/`, Logik in `js/dobble.js`, Oberfläche in `js/dobble-ui.js`. Eine Karte liegt in der Mitte, der Rest wird
