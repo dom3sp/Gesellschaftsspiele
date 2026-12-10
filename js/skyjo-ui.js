@@ -50,7 +50,7 @@ export function cardHtml(c, o = {}) {
 const slotHtml = (t = '') => `<div class="tf slot">${t}</div>`;
 
 // ---------- Aufbau ----------
-function tfeleton() {
+function skeleton() {
   return `
   <div id="game" class="game skyjo-game">
     <header class="topbar">
@@ -90,7 +90,7 @@ export function render() {
   if (!v || !ui.deck) return;
   let g = q('#game.skyjo-game');
   if (!g) {
-    document.getElementById('app').innerHTML = tfeleton();
+    document.getElementById('app').innerHTML = skeleton();
     g = q('#game.skyjo-game');
     bind(g);
     new ResizeObserver(fit).observe(q('.tfbody', g));
