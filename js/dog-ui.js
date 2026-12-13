@@ -211,12 +211,12 @@ function skeleton() {
           <section class="pright">
             <div id="dpanel" class="tray ppanel"></div>
             <div id="dplayers" class="pothers"></div>
+            <section id="dhand" class="phand"></section>
           </section>
         </div>
       </div>
       <aside id="log" class="log"><div class="log-head">Verlauf <button class="icon-btn" data-act="log" aria-label="Schließen">✕</button></div><ol id="logList"></ol></aside>
     </div>
-    <section id="dhand" class="phand"></section>
     <div id="lobby"></div>
   </div>`;
 }
@@ -272,7 +272,7 @@ function fitBoard() {
   const cs = getComputedStyle(main);
   const h = main.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   const w = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  const side = window.matchMedia(STACKED).matches ? 0 : 320 + 16; // rechte Spalte (mind. 320px) + Abstand
+  const side = window.matchMedia(STACKED).matches ? 0 : 400 + 16; // rechte Spalte (mind. 400px: Aktionen, Mitspieler, Hand) + Abstand
   const bs = Math.floor(Math.max(200, Math.min(h, w - side)));
   if (g.style.getPropertyValue('--bs') !== `${bs}px`) g.style.setProperty('--bs', `${bs}px`);
 }

@@ -943,6 +943,31 @@ body.pdragging .pmeld.fits { border-color: var(--accent); background: rgba(255, 
 /* Brettgröße (--bs) rechnet js/dog-ui.js aus dem freien Platz aus – das hier ist nur der Startwert */
 .dog-game { --bs: min(calc(100dvh - 220px), calc(100vw - 440px)); }
 .dog-game .pboard-wrap { width: var(--bs) !important; max-width: 100%; margin: 0 auto; }
+
+/* Breit/quer: die Hand sitzt rechts unter den Mitspielern – dort ist Platz fuer grosse Karten,
+   und das Brett links kann die ganze Hoehe nutzen. --dgcw ist die Breite einer Handkarte. */
+.dog-game { --dgcw: clamp(72px, 8vw, 132px); }
+.dog-game .pgrid { grid-template-columns: var(--bs) minmax(400px, 1fr); }
+.dog-game .pright { max-height: calc(100dvh - 76px); }
+.dog-game .pright > .phand { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: visible; }
+.dog-game .phand-row { gap: 16px 10px; padding: 16px 8px 12px; align-content: flex-start; overflow: visible; }
+.dog-game .phand-row .dcardbtn.img { width: var(--dgcw); height: calc(var(--dgcw) * 1.4); }
+/* Zeigen statt Tippen: Karte unter dem Mauszeiger wird gross. */
+@media (hover: hover) {
+  .dog-game .phand-row .dcardbtn { transform-origin: 50% 50%; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+  .dog-game .phand-row .dcardbtn:hover { transform: scale(1.6); z-index: 6; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55); }
+  .dog-game .phand-row .dcardbtn.sel:hover { transform: translateY(-12px) scale(1.6); }
+  body.is-dragging .dog-game .phand-row .dcardbtn:hover { transform: none; }
+  body.is-dragging .dog-game .phand-row .dcardbtn.sel:hover { transform: translateY(-12px); }
+}
+/* Hochkant/schmal bleibt alles wie gehabt: Hand unten angeheftet, waagerecht scrollbar. */
+@media (max-width: 759px), (orientation: portrait) and (max-width: 1000px) {
+  .dog-game .pgrid { grid-template-columns: minmax(0, 1fr); }
+  .dog-game .pright { max-height: none; }
+  .dog-game .pright > .phand { flex: none; }
+  .dog-game .phand-row { gap: 4px; padding: 14px 2px 6px; }
+  .dog-game .phand-row .dcardbtn.img { width: 50px; height: 70px; }
+}
 .dboard { width: 100%; height: 100%; display: block; filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.45)); touch-action: none; }
 .dboard .dframe { fill: #10151f; }
 .dboard .dbg { fill: #1f56b8; }
