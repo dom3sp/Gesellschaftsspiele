@@ -1,0 +1,190 @@
+{
+  "palette": {
+    "green": "#64B6A2",
+    "blue": "#3D447D",
+    "yellow": "#E5C169",
+    "red": "#E46B60"
+  },
+  "cards": [
+    {
+      "number": "1",
+      "base": "green",
+      "accent": "blue",
+      "file": "1-green-blue.svg"
+    },
+    {
+      "number": "1",
+      "base": "green",
+      "accent": "yellow",
+      "file": "1-green-yellow.svg"
+    },
+    {
+      "number": "1",
+      "base": "green",
+      "accent": "red",
+      "file": "1-green-red.svg"
+    },
+    {
+      "number": "1",
+      "base": "blue",
+      "accent": "yellow",
+      "file": "1-blue-yellow.svg"
+    },
+    {
+      "number": "1",
+      "base": "blue",
+      "accent": "red",
+      "file": "1-blue-red.svg"
+    },
+    {
+      "number": "1",
+      "base": "yellow",
+      "accent": "red",
+      "file": "1-yellow-red.svg"
+    },
+    {
+      "number": "1",
+      "base": "green",
+      "accent": null,
+      "file": "1-green-outline.svg"
+    },
+    {
+      "number": "1",
+      "base": "blue",
+      "accent": null,
+      "file": "1-blue-outline.svg"
+    },
+    {
+      "number": "1",
+      "base": "yellow",
+      "accent": null,
+      "file": "1-yellow-outline.svg"
+    },
+    {
+      "number": "1",
+      "base": "red",
+      "accent": null,
+      "file": "1-red-outline.svg"
+    },
+    {
+      "number": "2",
+      "base": "green",
+      "accent": "blue",
+      "file": "2-green-blue.svg"
+    },
+    {
+      "number": "2",
+      "base": "green",
+      "accent": "yellow",
+      "file": "2-green-yellow.svg"
+    },
+    {
+      "number": "2",
+      "base": "green",
+      "accent": "red",
+      "file": "2-green-red.svg"
+    },
+    {
+      "number": "2",
+      "base": "blue",
+      "accent": "yellow",
+      "file": "2-blue-yellow.svg"
+    },
+    {
+      "number": "2",
+      "base": "blue",
+      "accent": "red",
+      "file": "2-blue-red.svg"
+    },
+    {
+      "number": "2",
+      "base": "yellow",
+      "accent": "red",
+      "file": "2-yellow-red.svg"
+    },
+    {
+      "number": "2",
+      "base": "green",
+      "accent": null,
+      "file": "2-green-outline.svg"
+    },
+    {
+      "number": "2",
+      "base": "blue",
+      "accent": null,
+      "file": "2-blue-outline.svg"
+    },
+    {
+      "number": "2",
+      "base": "yellow",
+      "accent": null,
+      "file": "2-yellow-outline.svg"
+    },
+    {
+      "number": "2",
+      "base": "red",
+      "accent": null,
+      "file": "2-red-outline.svg"
+    },
+    {
+      "number": "3",
+      "base": "green",
+      "accent": "blue",
+      "file": "3-green-blue.svg"
+    },
+    {
+      "number": "3",
+      "base": "green",
+      "accent": "yellow",
+      "file": "3-green-yellow.svg"
+    },
+    {
+      "number": "3",
+      "base": "green",
+      "accent": "red",
+      "file": "3-green-red.svg"
+    },
+    {
+      "number": "3",
+      "base": "blue",
+      "accent": "yellow",
+      "file": "3-blue-yellow.svg"
+    },
+    {
+      "number": "3",
+      "base": "blue",
+      "accent": "red",
+      "file": "3-blue-red.svg"
+    },
+    {
+      "number": "3",
+      "base": "yellow",
+      "accent": "red",
+      "file": "3-yellow-red.svg"
+    },
+    {
+      "number": "3",
+      "base": "green",
+      "accent": null,
+      "file": "3-green-outline.svg"
+    },
+    {
+      "number": "3",
+      "base": "blue",
+      "accent": null,
+      "file": "3-blue-outline.svg"
+    },
+    {
+      "number": "3",
+      "base": "yellow",
+      "accent": null,
+      "file": "3-yellow-outline.svg"
+    },
+    {
+      "number": "3",
+      "base": "red",
+      "accent": null,
+      "file": "3-red-outline.svg"
+    }
+  ]
+}
