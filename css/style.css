@@ -444,20 +444,26 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 .phead small { display: block; font-weight: 600; color: var(--paper-soft); font-size: 0.72rem; margin-top: 2px; }
 .phead.off { opacity: 0.5; }
 .sheet td { text-align: center; font-weight: 700; font-size: 1.05rem; min-width: 74px; }
-.sheet td.cur { background: #fff7d6; }
-.sheet thead th.cur { background: #ffeeb0; }
+/* Jede Spielerspalte in seiner eigenen Farbe eingefaerbt – wer dran ist, kraeftiger.
+   (Die Klasse heisst pcol und nicht pc: .pc ist die Spielkarte und wuerde die Tabelle zerlegen.) */
+.sheet .pcol { --pc: #868e96; background: color-mix(in srgb, var(--pc) 10%, #fff); border-left: 2px solid color-mix(in srgb, var(--pc) 55%, #fff); }
+.sheet td.cur { background: color-mix(in srgb, var(--pc) 28%, #fff); }
+.sheet thead th.cur { background: color-mix(in srgb, var(--pc) 32%, #fff); }
+.sheet tr.sum .pcol { background: color-mix(in srgb, var(--pc) 16%, #ebe8dc); }
+.sheet tr.sum td.cur { background: color-mix(in srgb, var(--pc) 32%, #ebe8dc); }
+.sheet tr.final .pcol { background: color-mix(in srgb, var(--pc) 20%, #dcd8c8); }
+.sheet tr.final td.cur { background: color-mix(in srgb, var(--pc) 38%, #dcd8c8); }
 .sheet td.zero { color: #a0a79f; }
 .sheet td.preview { color: #8a6a00; font-style: italic; font-weight: 600; }
 .sheet td.preview.zero { color: #b9bdb4; }
 .sheet td.pick { cursor: pointer; box-shadow: inset 0 0 0 2px rgba(240, 180, 0, 0.55); transition: background 0.1s; }
 .sheet td.pick:hover { background: var(--accent); color: var(--accent-ink); font-style: normal; }
 .sheet td.pick.zero:hover { background: #ffd8d8; color: #8a1c1c; }
-.sheet tr.sum th, .sheet tr.sum td { background: #ebe8dc; }
-.sheet tr.sum td.cur { background: #f3e7b8; }
+.sheet tr.sum th { background: #ebe8dc; }
 .sheet tr.sum .cat small { display: inline; margin-left: 4px; }
 .sheet tr.strong td, .sheet tr.final td { font-weight: 900; }
-.sheet tr.final th, .sheet tr.final td { background: #dcd8c8; font-size: 1.15rem; border-bottom: 0; }
-.sheet tr.final td.cur { background: #f0dc95; }
+.sheet tr.final th, .sheet tr.final td { font-size: 1.15rem; border-bottom: 0; }
+.sheet tr.final th { background: #dcd8c8; }
 .sheet tr.gap td { height: 10px; background: #174a30; border: 0; }
 .sheet .need { color: var(--paper-soft); font-weight: 600; font-size: 0.75rem; }
 

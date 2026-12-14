@@ -174,20 +174,21 @@ function renderSheet() {
   const showPreview = v.rolled > 0 && !v.finished && !animating();
   const ps = v.players;
   const tot = Object.fromEntries(ps.map((p) => [p.id, totals(v.variant, v.sheets[p.id])]));
-  const colCls = (p) => `pc${p.id === v.turn && !v.finished ? ' cur' : ''}`;
+  const colCls = (p) => `pcol${p.id === v.turn && !v.finished ? ' cur' : ''}`;
 
   const cell = (p, c) => {
     const val = v.sheets[p.id] ? v.sheets[p.id][c.id] : undefined;
-    if (typeof val === 'number') return `<td class="${colCls(p)} filled${val === 0 ? ' zero' : ''}">${val === 0 ? '–' : val}</td>`;
+    const col = ` style="--pc:${p.color}"`;
+    if (typeof val === 'number') return `<td class="${colCls(p)} filled${val === 0 ? ' zero' : ''}"${col}>${val === 0 ? '–' : val}</td>`;
     if (showPreview && p.id === v.turn) {
       const pv = scoreOf(v.variant, c.id, v.dice);
       const pick = canAct ? ` pick" data-cat="${c.id}" title="${esc(c.name)}: ${pv} eintragen` : '';
-      return `<td class="${colCls(p)} preview${pv ? '' : ' zero'}${pick}">${pv}</td>`;
+      return `<td class="${colCls(p)} preview${pv ? '' : ' zero'}${pick}"${col}>${pv}</td>`;
     }
-    return `<td class="${colCls(p)}"></td>`;
+    return `<td class="${colCls(p)}"${col}></td>`;
   };
   const catRow = (c) => `<tr><th class="cat" scope="row"><b>${esc(c.name)}</b><small>${esc(c.hint)}</small></th>${ps.map((p) => cell(p, c)).join('')}</tr>`;
-  const sumRow = (label, fn, cls = '') => `<tr class="sum ${cls}"><th class="cat" scope="row"><b>${label}</b></th>${ps.map((p) => `<td class="${colCls(p)}">${fn(p)}</td>`).join('')}</tr>`;
+  const sumRow = (label, fn, cls = '') => `<tr class="sum ${cls}"><th class="cat" scope="row"><b>${label}</b></th>${ps.map((p) => `<td class="${colCls(p)}" style="--pc:${p.color}">${fn(p)}</td>`).join('')}</tr>`;
   const upperDone = (p) => cats.filter((c) => c.upper).every((c) => typeof v.sheets[p.id]?.[c.id] === 'number');
 
   q('#sheet').innerHTML = `
