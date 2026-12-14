@@ -1915,8 +1915,8 @@ button.sk.can:hover { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--a
   .clever-game .gdie { width: clamp(30px, 2.3vw, 44px); height: clamp(30px, 2.3vw, 44px); flex: none; }
   .clever-game .tray-actions { flex-direction: column; align-items: stretch; }
   .clever-game .turn { flex-wrap: wrap; justify-content: flex-start; }
-  /* Breite mitwachsen lassen, aber nicht endlos auseinanderziehen: der Block bleibt
-     hoechstens etwa ein Drittel breiter als seine Eigenbreite und steht dann mittig. */
-  .clever-game #gme .gsheet { --cs: var(--gcs, clamp(26px, 5.4vw, 46px)); margin: 0 auto; max-width: calc(var(--cs) * 26); }
+  /* Der Block behaelt seine eigenen Proportionen und wird nur als Ganzes groesser
+     oder kleiner – nie in die Breite gezogen. Er steht mittig im freien Platz. */
+  .clever-game #gme .gsheet { --cs: var(--gcs, clamp(26px, 5.4vw, 46px)); width: max-content; max-width: 100%; margin: 0 auto; }
   .clever-game .gopp-sheet .gsheet { --cs: clamp(16px, 2.4vw, 24px); }
 }
