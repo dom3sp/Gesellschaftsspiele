@@ -64,6 +64,7 @@ export function render() {
     document.getElementById('app').innerHTML = skeleton();
     g = q('#game.clever-game');
     bind(g);
+    new ResizeObserver(fitSheet).observe(q('.xmain', g));
   }
   applyLog(ui);
   q('#codeBtn b').textContent = ui.code || '';
@@ -75,6 +76,7 @@ export function render() {
   renderTray();
   renderMe();
   renderOpps();
+  fitSheet();
 
   const logList = q('#logList');
   logList.innerHTML = v.log.map((e) => `<li>${esc(e.text)}</li>`).join('');
@@ -92,6 +94,40 @@ export function render() {
       document.querySelectorAll('.gdie.rolling .face').forEach((el) => { el.innerHTML = faceInner(1 + randInt(6), 6); });
     }, 70);
   }
+}
+
+// Breit/quer: der eigene Block wird so skaliert, dass er ganz ohne Scrollen in den
+// freien Platz links neben den Wuerfeln passt. --cs ist die Kantenlaenge eines Kaestchens;
+// weil im Block alles von --cs abhaengt, genuegt eine Messung mit einem Probewert.
+const WIDE = '(min-width: 900px) and (orientation: landscape)';
+function fitSheet() {
+  const g = q('#game.clever-game');
+  if (!g) return;
+  const main = q('.xmain', g);
+  const box = q('#gme', g);
+  const sheet = box && q('.gsheet', box);
+  if (!main || !sheet) return;
+  if (!window.matchMedia(WIDE).matches) { g.style.removeProperty('--gcs'); return; }
+
+  const cs = getComputedStyle(main);
+  const opps = q('#gopps', g);
+  const gap = parseFloat(cs.rowGap) || 12;
+  let probe = 40;
+  for (let pass = 0; pass < 3; pass++) {
+    g.style.setProperty('--gcs', `${probe}px`);
+    // Eigenbreite messen: sonst fuellt der Block den Platz immer aus und die Breite begrenzt nie.
+    sheet.style.width = 'max-content';
+    const w = sheet.offsetWidth;
+    sheet.style.width = '';
+    const h = sheet.offsetHeight;
+    const extras = box.scrollHeight - h;                            // Ueberschrift "Dein Block" usw.
+    const oppsH = opps && opps.offsetHeight ? opps.offsetHeight + gap : 0;
+    const availH = main.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - extras - oppsH - 8;
+    const availW = box.clientWidth;
+    if (h <= 0 || w <= 0 || availH <= 0 || availW <= 0) return;
+    probe = Math.max(12, Math.min(64, probe * Math.min(availH / h, availW / w) * 0.99));
+  }
+  g.style.setProperty('--gcs', `${probe.toFixed(1)}px`);
 }
 
 // ---------- Symbole ----------
