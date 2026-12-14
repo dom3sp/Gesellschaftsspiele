@@ -626,7 +626,7 @@ function askNextPhase() {
   if (askShown === key) return;
   askShown = key;
   modal(`<h2>Zur nächsten Phase?</h2>
-    <p class="muted">Alle haben ihre Phase ausgelegt. Wenn ihr weitergeht, werden die Karten neu gemischt und neu ausgeteilt – die Karten auf der Hand zählen wie immer als Minuspunkte.</p>
+    <p class="muted">Alle haben ihre Phase ausgelegt. Wenn ihr weitergeht, rückt jeder eine Phase vor und es wird neu gemischt und neu ausgeteilt.${C.ui.view.board ? '' : ' Die Karten auf der Hand zählen wie immer als Minuspunkte.'}</p>
     <div class="row end"><button class="btn ghost" data-no>Nein, weiterspielen</button><button class="btn primary" data-yes>Ja, nächste Phase</button></div>`,
   (m) => {
     q('[data-yes]', m).onclick = () => { closeModal(); C.act({ type: 'nextPhase', yes: true }); };
@@ -652,7 +652,7 @@ function openMenu() {
   const { v, isHost } = info();
   const items = [['Spielregeln', showRules], ['Die 10 Phasen', showPhases]];
   if (v.board) items.push(['Die Aktionsfelder', showFields]);
-  if (isHost && !v.board) items.push(['Phase auswählen …', openPhasePick]);
+  if (isHost) items.push(['Phase auswählen …', openPhasePick]);
   items.push(['Neues Spiel', () => confirmModal('Neues Spiel starten?', v.board ? 'Alle Steine gehen zurück auf Start und alle beginnen wieder bei Phase 1.' : 'Alle beginnen wieder bei Phase 1 und 0 Punkten.', () => C.act({ type: 'newGame' }))]);
   items.push(['Meinen Namen ändern', C.openRename]);
   items.push(['Einladungslink kopieren', C.copyLink]);

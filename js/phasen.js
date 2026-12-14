@@ -273,6 +273,8 @@ function startRound(s, starter) {
   s.pending = null;
   s.extra = false;
   s.keepPending = [];
+  s.askNext = null;
+  s.askedNext = false;
   log(s, `Durchgang ${s.durchgang} beginnt – ${nameOf(s, starter)} fängt an`);
 }
 
@@ -433,15 +435,18 @@ function endRoundKarten(s, ender, events, reason) {
   startRoundKarten(s, starter);
 }
 
-function endRound(s, ender, events) {
-  if (!board(s)) return endRoundKarten(s, ender, events);
-  log(s, `🎉 ${nameOf(s, ender)} ist alle Karten los – Durchgang ${s.durchgang} ist vorbei`);
+function endRound(s, ender, events, allLaid) {
+  if (!board(s)) return endRoundKarten(s, ender, events, allLaid ? `Alle haben ihre Phase ausgelegt – Runde ${s.durchgang} ist vorbei` : null);
+  log(s, allLaid
+    ? `Alle haben ihre Phase ausgelegt – Durchgang ${s.durchgang} ist vorbei`
+    : `🎉 ${nameOf(s, ender)} ist alle Karten los – Durchgang ${s.durchgang} ist vorbei`);
   const i0 = s.players.findIndex((p) => p.id === ender);
   const order = s.players.map((_, k) => s.players[(i0 + k) % s.players.length]);
   const steps = [];
   for (const p of order) {
     if (!s.laid[p.id]) continue;
-    const by = p.id === ender ? 2 : 1;
+    // Das Extra-Feld gibt es nur, wenn jemand wirklich rausgekommen ist.
+    const by = !allLaid && p.id === ender ? 2 : 1;
     s.phase[p.id] = Math.min(GOAL, s.phase[p.id] + by);
     steps.push(`${p.name} +${by}`);
     if (s.phase[p.id] >= GOAL) {
@@ -740,7 +745,7 @@ function applyInner(s, deck, pid, a) {
       if (checkOut(s, t.id, events)) break;
       // Classic: Wenn alle ihre Phase ausgelegt haben, hat Weiterspielen keinen Zweck.
       // Der Spieler, der gerade fertig ist, wird gefragt, ob die naechste Phase beginnt.
-      if (!board(s) && !s.askedNext && s.players.length > 1 && s.players.every((p) => s.laid[p.id])) {
+      if (!s.askedNext && s.players.length > 1 && s.players.every((p) => s.laid[p.id])) {
         s.askNext = t.id;
         log(s, 'Alle haben ihre Phase ausgelegt');
         break;
@@ -767,20 +772,19 @@ function applyInner(s, deck, pid, a) {
         nextTurn(s);
         break;
       }
-      endRoundKarten(s, asked, events, `Alle haben ihre Phase ausgelegt – Runde ${s.durchgang} ist vorbei`);
+      endRound(s, asked, events, true);
       break;
     }
 
     // Menü: alle auf eine bestimmte Phase setzen und frisch austeilen
     case 'setPhase': {
       needHost();
-      if (board(s)) throw fail('Das gibt es nur in der Classic-Variante.');
       const want = Math.max(1, Math.min(10, Number(a.phase) || 1));
-      for (const p of s.players) { s.phase[p.id] = want; s.laid[p.id] = false; }
+      for (const p of s.players) { s.phase[p.id] = want; s.laid[p.id] = false; s.hands[p.id] = []; }
       s.finished = false;
       const starter = s.nextStarter && s.players.some((p) => p.id === s.nextStarter) ? s.nextStarter : s.players[0].id;
       log(s, `${N} stellt auf Phase ${want} – es wird neu gemischt und ausgeteilt`);
-      startRoundKarten(s, starter);
+      startRound(s, starter);
       break;
     }
 
