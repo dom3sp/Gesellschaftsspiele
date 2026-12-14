@@ -1582,6 +1582,7 @@ button.sk.can:hover { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--a
 .nk-reset .nkmid b { color: #12b886; }
 .nk-pick .nkmid b { color: #f76707; }
 .nk.back { background: repeating-linear-gradient(-45deg, #3b1f63 0 7px, #4c2a80 7px 14px); border-color: #fff; }
+.nk.back.img { background: #1e1d1b; }
 .nk.back .nkb { font-weight: 900; font-size: calc(var(--nw) * 0.3); color: #ffd43b; transform: rotate(-18deg); text-shadow: 0 2px 0 #c92a2a, 0 3px 6px rgba(0, 0, 0, 0.5); }
 .nk.slot { background: transparent; border: 2px dashed rgba(255, 255, 255, 0.3); box-shadow: none; color: rgba(255, 255, 255, 0.4); font-size: 0.75rem; font-weight: 700; }
 .nk.dragging { opacity: 0.35; }

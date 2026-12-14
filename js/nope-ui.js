@@ -53,7 +53,12 @@ function faceStyle(c) {
 export function cardHtml(c, o = {}) {
   const cls = ['nk'];
   if (o.cls) cls.push(o.cls);
-  if (!c) return `<div class="${cls.join(' ')} back"><span class="nkb">NÖ!</span></div>`;
+  if (!c) {
+    const back = C.ui.deck.back;
+    return back
+      ? `<div class="${cls.join(' ')} back img"><img src="${esc(C.ui.deck.base + back)}" alt="" draggable="false"></div>`
+      : `<div class="${cls.join(' ')} back"><span class="nkb">NÖ!</span></div>`;
+  }
   cls.push(`nk-${c.k}`);
   const attr = `${o.attr || ''} title="${esc(cardText(c))}"`;
   if (c.img) return `<div class="${cls.join(' ')} img"${attr}><img src="${esc(C.ui.deck.base + c.img)}" alt="" draggable="false"></div>`;
