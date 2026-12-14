@@ -193,6 +193,7 @@ export function createState(deck, deckId, variant) {
     kind: 'phasen', deckId, variant: variant === 'karten' ? 'karten' : 'brett', started: false, finished: false, game: 1, seq: 0, durchgang: 0,
     players: [], cards: {}, draw: [], discard: [], hands: {}, jok: {}, melds: [],
     pos: {}, phase: {}, laid: {}, score: {}, skip: {}, turn: null, step: 'wait', dice: null, pending: null, extra: false,
+    askNext: null, askedNext: false,
     keepPending: [], nextStarter: null, log: [], undo: [],
   };
   const add = (card) => { let id; do id = rid(6); while (s.cards[id]); s.cards[id] = card; };
@@ -293,6 +294,8 @@ function startRoundKarten(s, starter) {
   s.pending = null;
   s.extra = false;
   s.keepPending = [];
+  s.askNext = null;
+  s.askedNext = false;
   log(s, `Runde ${s.durchgang} beginnt – ${nameOf(s, starter)} fängt an`);
   // Liegt zu Beginn eine Aussetzen-Karte offen, setzt der erste Spieler aus.
   if (s.cards[s.discard[0]].s && s.players.length > 1) {
@@ -396,8 +399,8 @@ function landOn(s, pid, events) {
 }
 
 // Classic: Minuspunkte zählen, Phasen weiter, ggf. Spielende.
-function endRoundKarten(s, ender, events) {
-  log(s, `🎉 ${nameOf(s, ender)} ist alle Karten los – Runde ${s.durchgang} ist vorbei`);
+function endRoundKarten(s, ender, events, reason) {
+  log(s, reason || `🎉 ${nameOf(s, ender)} ist alle Karten los – Runde ${s.durchgang} ist vorbei`);
   const rows = [];
   for (const p of s.players) {
     const pts = (s.hands[p.id] || []).reduce((sum, cid) => sum + cardPoints(s.cards[cid]), 0);
@@ -472,7 +475,7 @@ function checkOut(s, pid, events) {
 }
 
 // ---------- Zurück ----------
-const SNAP_KEYS = ['draw', 'discard', 'hands', 'jok', 'melds', 'pos', 'phase', 'laid', 'score', 'skip', 'turn', 'step', 'dice', 'pending', 'extra', 'keepPending', 'nextStarter', 'durchgang', 'finished', 'started', 'game'];
+const SNAP_KEYS = ['draw', 'discard', 'hands', 'jok', 'melds', 'pos', 'phase', 'laid', 'score', 'skip', 'turn', 'step', 'dice', 'pending', 'extra', 'keepPending', 'nextStarter', 'durchgang', 'finished', 'started', 'game', 'askNext', 'askedNext'];
 function snapshot(s) {
   const o = {};
   for (const k of SNAP_KEYS) o[k] = s[k];
@@ -735,6 +738,13 @@ function applyInner(s, deck, pid, a) {
       log(s, `${t.name} wirft ${cardTxt(s, x.id)} ab${wasFieldJoker ? ' (war ein Joker)' : ''}${victim ? ` – ${victim.name} muss aussetzen` : ''}`);
       if (victim) s.skip[victim.id] = true;
       if (checkOut(s, t.id, events)) break;
+      // Classic: Wenn alle ihre Phase ausgelegt haben, hat Weiterspielen keinen Zweck.
+      // Der Spieler, der gerade fertig ist, wird gefragt, ob die naechste Phase beginnt.
+      if (!board(s) && !s.askedNext && s.players.length > 1 && s.players.every((p) => s.laid[p.id])) {
+        s.askNext = t.id;
+        log(s, 'Alle haben ihre Phase ausgelegt');
+        break;
+      }
       if (s.extra) {
         s.extra = false;
         s.step = 'roll';
@@ -742,6 +752,35 @@ function applyInner(s, deck, pid, a) {
         s.pending = null;
         log(s, `${t.name} macht einen Extra-Zug`);
       } else nextTurn(s);
+      break;
+    }
+
+    // Antwort auf „Zur nächsten Phase?“
+    case 'nextPhase': {
+      if (!s.askNext) throw fail('Es steht gerade keine Frage offen.');
+      if (s.askNext !== pid && !me.host) throw fail('Das entscheidet der Spieler, der gerade fertig ist.');
+      const asked = s.askNext;
+      s.askNext = null;
+      if (!a.yes) {
+        s.askedNext = true;
+        log(s, `${nameOf(s, asked)} spielt die Runde zu Ende`);
+        nextTurn(s);
+        break;
+      }
+      endRoundKarten(s, asked, events, `Alle haben ihre Phase ausgelegt – Runde ${s.durchgang} ist vorbei`);
+      break;
+    }
+
+    // Menü: alle auf eine bestimmte Phase setzen und frisch austeilen
+    case 'setPhase': {
+      needHost();
+      if (board(s)) throw fail('Das gibt es nur in der Classic-Variante.');
+      const want = Math.max(1, Math.min(10, Number(a.phase) || 1));
+      for (const p of s.players) { s.phase[p.id] = want; s.laid[p.id] = false; }
+      s.finished = false;
+      const starter = s.nextStarter && s.players.some((p) => p.id === s.nextStarter) ? s.nextStarter : s.players[0].id;
+      log(s, `${N} stellt auf Phase ${want} – es wird neu gemischt und ausgeteilt`);
+      startRoundKarten(s, starter);
       break;
     }
 
@@ -833,6 +872,7 @@ export function viewFor(s, deck, pid) {
   return {
     me: pid,
     kind: 'phasen',
+    askNext: s.askNext || null,
     deckId: s.deckId,
     variant: s.variant,
     started: s.started,

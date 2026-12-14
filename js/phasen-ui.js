@@ -355,6 +355,7 @@ export function render() {
     code: ui.code, isHost: ui.mode === 'host',
   });
   q('#status').hidden = !ui.lost;
+  askNextPhase();
 
   if (rolling() && !dice.timer) {
     dice.timer = setInterval(() => {
@@ -615,10 +616,43 @@ function showRoundSummary(ev) {
     <div class="row end"><button class="btn primary" data-close>Weiter</button></div>`);
 }
 
+// Alle haben ihre Phase ausgelegt – der Spieler, der gerade fertig ist, entscheidet.
+let askShown = null;
+function askNextPhase() {
+  const v = C.ui.view;
+  if (!v.askNext) { askShown = null; return; }
+  if (v.askNext !== v.me) return;
+  const key = `${v.game}:${v.durchgang}:${v.askNext}`;
+  if (askShown === key) return;
+  askShown = key;
+  modal(`<h2>Zur nächsten Phase?</h2>
+    <p class="muted">Alle haben ihre Phase ausgelegt. Wenn ihr weitergeht, werden die Karten neu gemischt und neu ausgeteilt – die Karten auf der Hand zählen wie immer als Minuspunkte.</p>
+    <div class="row end"><button class="btn ghost" data-no>Nein, weiterspielen</button><button class="btn primary" data-yes>Ja, nächste Phase</button></div>`,
+  (m) => {
+    q('[data-yes]', m).onclick = () => { closeModal(); C.act({ type: 'nextPhase', yes: true }); };
+    q('[data-no]', m).onclick = () => { closeModal(); C.act({ type: 'nextPhase', yes: false }); };
+  });
+}
+
+// Host: direkt eine Phase ansteuern (es wird neu gemischt und ausgeteilt)
+function openPhasePick() {
+  const list = PHASES_NOW();
+  const items = [];
+  for (let i = 1; i <= 10; i++) {
+    items.push([`Phase ${i} · ${list[i].text}`, () => confirmModal(
+      `Phase ${i} spielen?`,
+      'Alle Spieler werden auf diese Phase gesetzt, die Karten neu gemischt und neu ausgeteilt. Die Punkte bleiben stehen.',
+      () => C.act({ type: 'setPhase', phase: i }),
+    )]);
+  }
+  listModal('Welche Phase spielen?', items);
+}
+
 function openMenu() {
   const { v, isHost } = info();
   const items = [['Spielregeln', showRules], ['Die 10 Phasen', showPhases]];
   if (v.board) items.push(['Die Aktionsfelder', showFields]);
+  if (isHost && !v.board) items.push(['Phase auswählen …', openPhasePick]);
   items.push(['Neues Spiel', () => confirmModal('Neues Spiel starten?', v.board ? 'Alle Steine gehen zurück auf Start und alle beginnen wieder bei Phase 1.' : 'Alle beginnen wieder bei Phase 1 und 0 Punkten.', () => C.act({ type: 'newGame' }))]);
   items.push(['Meinen Namen ändern', C.openRename]);
   items.push(['Einladungslink kopieren', C.copyLink]);

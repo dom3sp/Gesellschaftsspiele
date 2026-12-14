@@ -890,9 +890,9 @@ button.pc { cursor: pointer; }
 .pc .pcorner { position: absolute; left: 4px; top: 2px; font-size: 0.72rem; font-weight: 900; }
 .pc.joker, .pc.skip { --cc: var(--c-j); border-width: 3px; }
 .pc.joker .pv { position: absolute; bottom: 2px; right: 4px; font-size: 0.7rem; font-weight: 900; color: #fff; background: var(--c-j); border-radius: 4px; padding: 0 3px; }
-.pc.big { width: 84px; height: 122px; border-radius: 10px; }
-.pc.big .pn { font-size: 2.8rem; }
-.pc.big .pcorner { font-size: 0.9rem; left: 6px; top: 3px; }
+.pc.big { width: clamp(84px, 9vw, 124px); height: calc(clamp(84px, 9vw, 124px) * 1.452); border-radius: 10px; }
+.pc.big .pn { font-size: clamp(2.8rem, 3.6vw, 4rem); }
+.pc.big .pcorner { font-size: clamp(0.9rem, 1.1vw, 1.2rem); left: 6px; top: 3px; }
 .pc.back { border-color: #fff; background: #07080d url("../decks/phasenlauf/back.jpg") center / cover no-repeat; }
 .pc.back .pbackmark { display: none; }
 .pc.pslot { background: transparent; border: 2px dashed rgba(255, 255, 255, 0.35); color: var(--ink-soft); box-shadow: none; font-size: 0.85rem; }
@@ -913,6 +913,21 @@ body.pdragging .pmeld.fits { border-color: var(--accent); background: rgba(255, 
 .pmeld.drop-hot { border-color: #fff !important; background: rgba(255, 212, 59, 0.35) !important; }
 .pgreen { display: flex; flex-wrap: wrap; gap: 8px; max-height: 50vh; overflow-y: auto; padding: 14px 4px; }
 .pgreen .pc:hover { transform: translateY(-4px); }
+
+/* Phase 10: Lupe – die Karte unter dem Mauszeiger wird gross gezeigt. */
+@media (hover: hover) {
+  .phasen-game .phand-row .pc, .phasen-game .pmeld .pc, .phasen-game .ppile .pc {
+    transform-origin: 50% 100%; transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .phasen-game .phand-row .pc:hover, .phasen-game .pmeld .pc:hover {
+    transform: scale(1.7); z-index: 20; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
+  }
+  .phasen-game .phand-row .pc.sel:hover { transform: translateY(-12px) scale(1.7); }
+  .phasen-game .ppile .pc:hover { transform: scale(1.25); z-index: 20; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55); }
+  body.is-dragging .phasen-game .pc:hover { transform: none; }
+  body.is-dragging .phasen-game .phand-row .pc.sel:hover { transform: translateY(-12px); }
+}
+.phasen-game .phand-row, .phasen-game .pmelds { overflow: visible; }
 
 .phand { flex: none; background: rgba(0, 0, 0, 0.28); padding: 8px 12px 10px; }
 .phand-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 2px; flex-wrap: wrap; }
