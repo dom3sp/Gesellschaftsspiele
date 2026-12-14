@@ -89,14 +89,14 @@ function log(s, text) {
   if (s.log.length > MAX_LOG) s.log.splice(0, s.log.length - MAX_LOG);
 }
 const emptySheet = (V) => ({ rows: V.rows.map(() => []), locked: [], pen: 0 });
-const resetDice = (s) => { s.dice = DICE.map((c) => ({ c, v: null })); s.rolled = false; s.turnCrosses = 0; };
+const resetDice = (s) => { s.dice = DICE.map((c) => ({ c, v: null })); s.rolled = false; s.turnCrosses = 0; s.done = {}; };
 
 export function createState(deck, deckId, variant) {
   const s = {
     kind: 'cross', deckId, variant: VARIANTS[variant] ? variant : 'classic',
     started: false, finished: false, game: 1, seq: 0,
     players: [], sheets: {}, locks: {}, removed: [false, false, false, false],
-    turn: null, log: [], undo: {},
+    turn: null, done: {}, log: [], undo: {},
   };
   resetDice(s);
   return s;
@@ -148,7 +148,7 @@ function checkEnd(s, events) {
 function snapshot(s) {
   return JSON.parse(JSON.stringify({
     variant: s.variant, started: s.started, finished: s.finished, game: s.game, sheets: s.sheets,
-    locks: s.locks, removed: s.removed, turn: s.turn, dice: s.dice, rolled: s.rolled, turnCrosses: s.turnCrosses,
+    locks: s.locks, removed: s.removed, turn: s.turn, dice: s.dice, rolled: s.rolled, turnCrosses: s.turnCrosses, done: s.done,
     wins: Object.fromEntries(s.players.map((p) => [p.id, p.wins])),
   }));
 }
@@ -156,11 +156,12 @@ function snapshot(s) {
 function restore(s, pid, entry) {
   const snap = entry.snap;
   if (entry.full) {
-    for (const k of ['variant', 'started', 'game', 'turn', 'dice', 'rolled', 'turnCrosses']) s[k] = snap[k];
+    for (const k of ['variant', 'started', 'game', 'turn', 'dice', 'rolled', 'turnCrosses', 'done']) s[k] = snap[k];
     for (const p of s.players) s.sheets[p.id] = snap.sheets[p.id] || emptySheet(VARIANTS[s.variant]);
   } else {
     s.sheets[pid] = snap.sheets[pid] || emptySheet(VARIANTS[s.variant]);
     if (s.turn === pid) s.turnCrosses = snap.turnCrosses;
+    if (snap.done && !snap.done[pid]) delete s.done[pid];
   }
   s.locks = snap.locks;
   s.removed = snap.removed;
@@ -215,6 +216,10 @@ function applyInner(s, deck, pid, a) {
     if (!s.started) throw fail('Das Spiel hat noch nicht begonnen.');
     if (s.finished) throw fail('Das Spiel ist vorbei – starte ein neues.');
   };
+  // Nach „Fertig“ traegt man in diesem Wurf nichts mehr ein.
+  const needOpen = () => { if (s.done[pid]) throw fail('Du hast den Zug schon als fertig gemeldet.'); };
+  // Wer noch nicht „fertig“ gemeldet hat (Offline-Spieler zaehlen nicht mit).
+  const waiting = () => s.players.filter((p) => p.id !== s.turn && p.connected && !s.done[p.id]);
   // Wer gerade würfelt. Der Host darf für Spieler einspringen, die offline sind.
   const needTurn = () => {
     needRunning();
@@ -257,6 +262,8 @@ function applyInner(s, deck, pid, a) {
     case 'endTurn': {
       const t = needTurn();
       if (!s.rolled) throw fail('Erst würfeln!');
+      const w = waiting();
+      if (w.length) throw fail(`${w.map((p) => p.name).join(', ')} ${w.length === 1 ? 'ist' : 'sind'} noch nicht fertig.`);
       const i = s.players.findIndex((p) => p.id === t.id);
       const next = s.players[(i + 1) % s.players.length];
       s.turn = next.id;
@@ -267,6 +274,7 @@ function applyInner(s, deck, pid, a) {
 
     case 'cross': {
       needRunning();
+      needOpen();
       const r = Number(a.row), i = Number(a.i);
       const row = V.rows[r];
       if (!row || !(i >= 0 && i < row.nums.length)) throw fail('Dieses Feld gibt es nicht.');
@@ -293,12 +301,36 @@ function applyInner(s, deck, pid, a) {
 
     case 'penalty': {
       needRunning();
+      needOpen();
       const sh = s.sheets[pid];
       if (sh.pen >= 4) throw fail('Du hast schon 4 Fehlwürfe.');
       sh.pen++;
       if (s.turn === pid) s.turnCrosses++;
       log(s, `${N} nimmt einen Fehlwurf (${sh.pen}/4, −5)`);
       checkEnd(s, events);
+      break;
+    }
+
+    // Mitspieler meldet: „Ich bin mit den weissen Wuerfeln durch.“
+    case 'done': {
+      needRunning();
+      if (!s.rolled) throw fail('Es wurde noch nicht gewürfelt.');
+      if (s.turn === pid) throw fail('Du würfelst – beende deinen Zug mit „Zug beenden“.');
+      if (s.done[pid]) break;
+      s.done[pid] = true;
+      log(s, `${N} ist fertig`);
+      break;
+    }
+
+    // Host: einen Spieler, der offline ist, für diesen Wurf überspringen
+    case 'forceDone': {
+      needRunning();
+      needHost();
+      const t = s.players.find((p) => p.id === a.pid);
+      if (!t || t.connected) throw fail('Nur Spieler, die offline sind, kann man überspringen.');
+      if (t.id === s.turn || s.done[t.id]) throw fail('Dieser Spieler muss gerade nichts tun.');
+      s.done[t.id] = true;
+      log(s, `${N} überspringt ${t.name} (offline)`);
       break;
     }
 
@@ -380,6 +412,7 @@ export function viewFor(s, deck, pid) {
     dice: s.dice,
     rolled: s.rolled,
     turnCrosses: s.turnCrosses,
+    done: s.done || {},
     locks: s.locks,
     removed: s.removed,
     players: s.players.map((p) => ({ id: p.id, name: p.name, host: p.host, color: p.color, connected: p.connected, wins: p.wins })),

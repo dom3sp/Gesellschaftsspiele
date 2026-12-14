@@ -99,7 +99,7 @@ export function render() {
 
 // ---------- Würfel ----------
 function renderTray() {
-  const { v, V, turnP, canTurn } = info();
+  const { v, V, turnP, canTurn, isHost } = info();
   const el = q('#xtray');
   if (v.finished) {
     const res = v.players.map((p) => ({ p, t: score(v.sheets[p.id]).total })).sort((a, b) => b.t - a.t);
@@ -140,13 +140,28 @@ function renderTray() {
   } else if (!v.rolled) {
     hint = canTurn ? (turnP.id !== v.me ? `${esc(turnP.name)} ist offline – du würfelst für ${esc(turnP.name)}.` : 'Würfle, wenn alle bereit sind.') : `Warte, bis ${esc(turnP ? turnP.name : '')} würfelt.`;
   }
-  let btn = '';
-  if (canTurn && !v.rolled) btn = `<button class="btn primary big roll-btn" data-act="roll"${rolling ? ' disabled' : ''}>🎲 Würfeln</button>`;
-  else if (canTurn && v.rolled) btn = `<button class="btn primary big roll-btn" data-act="endTurn"${rolling ? ' disabled' : ''}>Zug beenden →</button>`;
+  // Erst wenn alle Mitspieler „Fertig“ gemeldet haben, darf der Zug beendet werden –
+  // sonst nimmt der Würfelnde den anderen die weißen Würfel weg.
+  const done = v.done || {};
+  const waiting = v.players.filter((p) => p.id !== v.turn && p.connected && !done[p.id]);
+  const imWaiting = v.rolled && !isMe && !done[v.me] && v.players.some((p) => p.id === v.me);
+  const btns = [];
+  if (canTurn && !v.rolled) btns.push(`<button class="btn primary big roll-btn" data-act="roll"${rolling ? ' disabled' : ''}>🎲 Würfeln</button>`);
+  else if (canTurn && v.rolled) btns.push(`<button class="btn primary big roll-btn" data-act="endTurn"${rolling || waiting.length ? ' disabled' : ''}>Zug beenden →</button>`);
+  if (imWaiting) btns.push(`<button class="btn primary big" data-act="done"${rolling ? ' disabled' : ''}>Fertig ✓</button>`);
+  if (isHost) for (const p of waiting) if (!p.connected) btns.push(`<button class="btn ghost small" data-skipp="${p.id}">${esc(p.name)} überspringen (offline)</button>`);
+
+  let wait = '';
+  const waitOthers = waiting.filter((p) => p.id !== v.me);
+  if (v.rolled && waitOthers.length) {
+    wait = `<p class="tray-hint small">Warte auf: ${waitOthers.map((p) => esc(p.name)).join(', ')}</p>`;
+  } else if (v.rolled && !isMe && done[v.me]) {
+    wait = '<p class="tray-hint small">✓ Du bist fertig.</p>';
+  }
 
   el.innerHTML = `${head}<div class="dice xdice">${dice}</div>
-    ${btn ? `<div class="tray-actions">${btn}</div>` : ''}
-    <p class="tray-hint">${hint}</p>`;
+    ${btns.length ? `<div class="tray-actions">${btns.join('')}</div>` : ''}
+    <p class="tray-hint">${hint}</p>${wait}`;
 }
 
 // ---------- Eigener Zettel ----------
@@ -262,6 +277,7 @@ function onAct(name) {
     case 'leave': return C.leave();
     case 'roll': if (!animating()) C.act({ type: 'roll' }); return;
     case 'endTurn': if (!animating()) endTurn(); return;
+    case 'done': return C.act({ type: 'done' });
     case 'penalty': return C.act({ type: 'penalty' });
     case 'newGame': return C.act({ type: 'newGame' });
   }
@@ -297,6 +313,8 @@ function bind(g) {
     const a = t.closest('[data-act]');
     if (a) { if (!a.disabled) onAct(a.dataset.act); return; }
     if (t.closest('#codeBtn')) return C.copyLink();
+    const sk = t.closest('[data-skipp]');
+    if (sk) return C.act({ type: 'forceDone', pid: sk.dataset.skipp });
     const tg = t.closest('[data-toggle]');
     if (tg) return C.act({ type: 'toggleDie', row: Number(tg.dataset.toggle) });
     const cell = t.closest('[data-row]');
