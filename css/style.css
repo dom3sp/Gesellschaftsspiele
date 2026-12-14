@@ -1896,9 +1896,10 @@ button.sk.can:hover { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--a
    rechts hochkant die Wuerfel, darunter Wuerfelfeld, Silbertablett und der Wuerfel-Knopf. */
 @media (min-width: 900px) and (orientation: landscape) {
   .clever-game .xmain {
-    display: grid; grid-template-columns: minmax(0, 1fr) clamp(230px, 22vw, 310px);
+    display: grid; grid-template-columns: auto clamp(300px, 24vw, 400px);
     grid-template-areas: "me tray" "opps tray";
-    align-content: start; align-items: start; gap: 12px;
+    align-content: start; align-items: start; justify-content: center;
+    row-gap: 12px; column-gap: clamp(16px, 2.5vw, 48px);
     padding: 10px 12px 12px; overflow: auto;  /* normal nie noetig – nur falls jemand einen fremden Block aufklappt */
   }
   .clever-game .xmain > * { width: auto; max-width: none; min-width: 0; }
@@ -1906,13 +1907,14 @@ button.sk.can:hover { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--a
   .clever-game #gopps { grid-area: opps; min-width: 0; }
   .clever-game #gtray {
     grid-area: tray; position: static; top: auto; border-radius: 16px; border: 1px solid var(--line);
-    max-height: 100%; overflow-y: auto; padding: 10px 12px 12px;
+    max-height: 100%; overflow-y: auto; overflow-x: hidden; padding: 12px 14px 14px; min-width: 0;
   }
   .clever-game .gzones { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px; }
-  .clever-game .gzone { min-width: 0; }
+
   /* Die sechs Wuerfel bleiben in EINER Reihe nebeneinander, notfalls kleiner. */
-  .clever-game .gzone-d { flex-wrap: nowrap; gap: 6px; min-height: 0; }
-  .clever-game .gdie { width: clamp(30px, 2.3vw, 44px); height: clamp(30px, 2.3vw, 44px); flex: none; }
+  .clever-game .gzone-d { flex-wrap: nowrap; gap: 6px; min-height: 0; min-width: 0; }
+  .clever-game .gdie { width: clamp(30px, 2.7vw, 52px); height: clamp(30px, 2.7vw, 52px); flex: none; }
+  .clever-game .gzone { padding: 6px 6px 8px; }
   .clever-game .tray-actions { flex-direction: column; align-items: stretch; }
   .clever-game .turn { flex-wrap: wrap; justify-content: flex-start; }
   /* Der Block behaelt seine eigenen Proportionen und wird nur als Ganzes groesser

@@ -122,8 +122,12 @@ function fitSheet() {
     const h = sheet.offsetHeight;
     const extras = box.scrollHeight - h;                            // Ueberschrift "Dein Block" usw.
     const oppsH = opps && opps.offsetHeight ? opps.offsetHeight + gap : 0;
-    const availH = main.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - extras - oppsH - 8;
-    const availW = box.clientWidth;
+    const availH = main.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - extras - oppsH - 14;
+    // Die linke Spalte ist inhaltsbreit – sonst wuerde sich die Messung selbst einholen.
+    const tray = q('#gtray', g);
+    const colGap = parseFloat(cs.columnGap) || 16;
+    const availW = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+      - (tray ? tray.offsetWidth + colGap : 0);
     if (h <= 0 || w <= 0 || availH <= 0 || availW <= 0) return;
     probe = Math.max(12, Math.min(64, probe * Math.min(availH / h, availW / w) * 0.99));
   }
