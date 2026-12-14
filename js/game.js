@@ -223,6 +223,7 @@ function applyInner(s, deck, pid, a) {
       const d = pileDef(pileId);
       const c = s.piles[pileId].cards;
       const n = clampInt(a.count, 1, 60, deck.deal || 7);
+      if (a.shuffle) { shuffle(c); log(s, `${N} mischt „${d.name}“`); }
       let dealt = 0;
       for (let r = 0; r < n; r++) {
         for (const p of s.players) {
@@ -235,6 +236,14 @@ function applyInner(s, deck, pid, a) {
       }
       log(s, `${N} teilt jedem ${n} ${n === 1 ? 'Karte' : 'Karten'} aus „${d.name}“ aus`);
       if (dealt < n * s.players.length) log(s, `„${d.name}“ ist leer – nicht alle haben genug bekommen`);
+      // Optional: eine zufaellige Karte offen als Startkarte auf einen anderen Stapel
+      if (a.flipTo && a.flipTo !== pileId && s.piles[a.flipTo] && c.length) {
+        const fd = pileDef(a.flipTo);
+        const cid = c.pop();
+        s.cards[cid].up = true;
+        s.piles[a.flipTo].cards.push(cid);
+        log(s, `${N} deckt ${cname(cid)} als Startkarte auf „${fd.name}“ auf`);
+      }
       break;
     }
 

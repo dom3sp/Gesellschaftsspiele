@@ -390,6 +390,7 @@ function skeleton() {
       <div id="table" class="table" data-drop="table"><span class="table-hint">Tisch</span><div id="tableCards"></div></div>
       <aside id="log" class="log"><div class="log-head">Verlauf <button class="icon-btn" data-act="log" aria-label="Schließen">✕</button></div><ol id="logList"></ol></aside>
     </section>
+    <section id="startbar" class="startbar" hidden></section>
     <div id="ticker" class="ticker"></div>
     <section class="me">
       <div id="selbar" class="selbar" hidden></div>
@@ -470,6 +471,8 @@ function renderGame() {
   ).join('');
   q('.table-hint').hidden = v.table.length > 0;
 
+  renderStartbar();
+
   // Eigene Hand
   const meP = v.players.find((p) => p.id === v.me) || { name: '?', wins: 0, color: '#fff' };
   q('#handRow').innerHTML = v.hand.map((c) => cardHtml(c.t, `hand:${c.id}`, c.id, isSel('hand', c.id) ? 'sel' : '')).join('')
@@ -493,6 +496,24 @@ function renderGame() {
   renderLobby();
   renderStatus();
   layoutHand();
+}
+
+// Startleiste: solange niemand Karten auf der Hand hat, kann der Host die Anzahl
+// waehlen und austeilen – dabei kommt eine zufaellige Karte offen auf den Ablagestapel.
+function renderStartbar() {
+  const v = ui.view, d = ui.deck;
+  const el = q('#startbar');
+  if (!el) return;
+  const noHands = v.started && v.players.every((p) => (p.id === v.me ? v.hand.length : p.count) === 0);
+  const startPile = d.startPile && v.piles.find((p) => p.id === d.startPile);
+  if (!noHands || !startPile || !startPile.count) { el.hidden = true; el.innerHTML = ''; return; }
+  if (ui.dealCount == null) ui.dealCount = d.deal || 7;
+  const faceUp = d.piles.find((p) => p.id !== d.startPile && p.faceUp);
+  el.hidden = false;
+  el.innerHTML = `<span class="startbar-t">Karten pro Spieler:</span>
+    <div class="stepper small"><button class="btn" data-deal="-1" aria-label="weniger">−</button><b id="dealN">${ui.dealCount}</b><button class="btn" data-deal="1" aria-label="mehr">+</button></div>
+    <button class="btn primary" data-act="dealStart">Mischen &amp; austeilen</button>
+    ${faceUp ? `<span class="muted small-text">Eine zufällige Karte kommt offen auf „${esc(faceUp.name)}“.</span>` : ''}`;
 }
 
 function renderStatus() {
@@ -581,6 +602,10 @@ function onAct(name) {
     case 'start': return act({ type: 'start' });
     case 'leave': return leave();
     case 'sort': return act({ type: 'sortHand' });
+    case 'dealStart': {
+      const faceUp = d.piles.find((p) => p.id !== d.startPile && p.faceUp);
+      return act({ type: 'deal', pile: d.startPile, count: ui.dealCount || d.deal || 7, shuffle: true, flipTo: faceUp ? faceUp.id : undefined });
+    }
     case 'reveal': return act({ type: 'reveal' });
     case 'win': {
       const meFirst = [...v.players].sort((a, b) => (a.id === v.me ? -1 : b.id === v.me ? 1 : 0));
@@ -752,6 +777,14 @@ function bindGame(g) {
   g.addEventListener('click', (e) => {
     if (ui.justDragged) return;
     const t = e.target;
+    const dealBtn = t.closest('[data-deal]');
+    if (dealBtn) {
+      const max = 20;
+      ui.dealCount = Math.min(max, Math.max(1, (ui.dealCount || ui.deck.deal || 7) + Number(dealBtn.dataset.deal)));
+      const out = q('#dealN');
+      if (out) out.textContent = ui.dealCount;
+      return;
+    }
     const actBtn = t.closest('[data-act]');
     if (actBtn) return onAct(actBtn.dataset.act);
     if (t.closest('#codeBtn')) return copyLink();
