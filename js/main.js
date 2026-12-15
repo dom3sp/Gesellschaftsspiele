@@ -607,18 +607,35 @@ function onAct(name) {
       return act({ type: 'deal', pile: d.startPile, count: ui.dealCount || d.deal || 7, shuffle: true, flipTo: faceUp ? faceUp.id : undefined });
     }
     case 'reveal': return act({ type: 'reveal' });
-    case 'win': {
-      const meFirst = [...v.players].sort((a, b) => (a.id === v.me ? -1 : b.id === v.me ? 1 : 0));
-      return listModal('Wer hat gewonnen?', meFirst.map((p) => [p.id === v.me ? `Ich (${p.name})` : p.name, () => act({ type: 'win', pid: p.id })]));
-    }
+    case 'win': return claimWin();
   }
   void d;
+}
+
+// „Gewonnen“: Rueckfrage, Sieg eintragen und alles wieder einsammeln –
+// danach steht die Startleiste fuer die naechste Runde wieder da.
+function claimWin() {
+  confirmModal('Dein Gegner hat keine Karten mehr? Herzlichen Glückwunsch',
+    'Die Runde wird für dich als Sieg eingetragen. Danach werden alle Karten eingesammelt und ihr wählt wieder, wie viele ausgeteilt werden.',
+    () => { act({ type: 'win', pid: ui.view.me }); act({ type: 'newRound' }); }, 'Ja', 'Nein');
+}
+
+function openWinOther() {
+  const v = ui.view;
+  const others = v.players.filter((p) => p.id !== v.me);
+  if (!others.length) return toast('Es ist sonst niemand im Raum.');
+  listModal('Wer hat gewonnen?', others.map((p) => [p.name, () => confirmModal(
+    `${p.name} hat gewonnen?`,
+    'Der Sieg wird eingetragen, alle Karten werden eingesammelt und ihr wählt wieder, wie viele ausgeteilt werden.',
+    () => { act({ type: 'win', pid: p.id }); act({ type: 'newRound' }); }, 'Ja', 'Nein',
+  )]));
 }
 
 function openMenu() {
   const v = ui.view, d = ui.deck;
   const items = [
     ['Karten austeilen …', () => openDeal(d.startPile)],
+    ['🏆 Sieg für jemand anderen eintragen', openWinOther],
     ['Neue Runde (alle Karten einsammeln & mischen)', () => confirmModal('Neue Runde starten?', 'Alle Karten – auch die auf den Händen – werden eingesammelt und gemischt.', () => act({ type: 'newRound' }))],
   ];
   if (d.rules.length) items.push(['Spielregeln', showRules]);
