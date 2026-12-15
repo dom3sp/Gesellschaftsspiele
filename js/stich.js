@@ -39,6 +39,7 @@ export const RULES = [
   'Seeräuberin (1×): beim Ausspielen wählen – als Pirat oder als Flucht.',
   'Liegen Kapitän, Pirat und Meerjungfrau im selben Stich, gewinnt die Meerjungfrau. Bei mehreren gleichen Sonderkarten gewinnt die zuerst gespielte.',
   'Punkte: Ansage genau getroffen → 20 pro Stich. Daneben → –10 pro Stich Abweichung. 0 angesagt und geschafft → 10 × Kartenanzahl der Runde, sonst –10 × Kartenanzahl.',
+  'Sonderpunkte: jede 14 im gewonnenen Stich +10, die schwarze 14 +20. Pirat holt Meerjungfrau +20, Meerjungfrau holt den Kapitän +40, Kapitän holt einen Piraten +30 (je Karte). Sie zählen nur, wenn die Ansage am Rundenende genau stimmt – sonst verfallen sie.',
   'Zu zweit spielt Lotta mit: Sie bekommt genauso viele Karten, ihre oberste Karte wird aufgedeckt, wenn sie an der Reihe ist. Sie sagt nichts an und bekommt keine Punkte – ihre Stiche fehlen einfach den anderen.',
 ];
 
@@ -59,7 +60,7 @@ export function createState(deck, deckId) {
   const s = {
     kind: 'stich', deckId, variant: 'classic', started: false, finished: false, game: 1, seq: 0,
     players: [], cards: {}, hands: {}, seats: [], phase: 'deal', round: 0, size: 0, dealer: -1, starter: -1,
-    bids: {}, won: {}, trick: [], leader: null, turn: null, lastTrick: null, sheet: [], nextSize: 1,
+    bids: {}, won: {}, bonus: {}, trick: [], leader: null, turn: null, lastTrick: null, sheet: [], nextSize: 1,
     log: [], undo: [],
   };
   const add = (card) => { let id; do id = rid(5); while (s.cards[id]); s.cards[id] = card; };
@@ -109,6 +110,44 @@ export function trickWinner(plays) {
   return pool.reduce((best, x) => (x.k.n > best.k.n ? x : best)).who;
 }
 
+// ---------- Bonuspunkte (Sonderpunkte) ----------
+// Sie zaehlen nur, wenn die Ansage am Rundenende genau getroffen wurde.
+export const BONUS = {
+  fourteen: 10,   // je 14 im Stich
+  blackFourteen: 20, // die schwarze 14 (Piratenflagge) statt 10
+  mermaidByPirate: 20, // Pirat holt eine Meerjungfrau
+  kingByMermaid: 40,   // Meerjungfrau holt den Kapitaen
+  pirateByKing: 30,    // Kapitaen holt einen Piraten
+};
+
+// Bonus fuer einen Stich: was hat der Gewinner mit dieser Karte eingesammelt?
+// plays: [{ who, k: Karte, as }], winner: Platz, der den Stich bekommt
+export function trickBonus(plays, winner) {
+  const kind = (x) => (x.k.k === 'tigress' ? (x.as === 'escape' ? 'escape' : 'pirate') : x.k.k);
+  const parts = [];
+  let pts = 0;
+  for (const x of plays) {
+    if (x.k.k !== 'suit' || x.k.n !== 14) continue;
+    const v = x.k.c === 'b' ? BONUS.blackFourteen : BONUS.fourteen;
+    pts += v;
+    parts.push(`${SUITS[x.k.c].name} 14 +${v}`);
+  }
+  const win = plays.find((x) => x.who === winner);
+  if (win) {
+    const wk = kind(win);
+    if (wk === 'pirate') {
+      const n = plays.filter((x) => kind(x) === 'mermaid').length;
+      if (n) { pts += n * BONUS.mermaidByPirate; parts.push(`${n > 1 ? `${n}× ` : ''}Meerjungfrau +${n * BONUS.mermaidByPirate}`); }
+    } else if (wk === 'mermaid') {
+      if (plays.some((x) => kind(x) === 'king')) { pts += BONUS.kingByMermaid; parts.push(`Kapitän +${BONUS.kingByMermaid}`); }
+    } else if (wk === 'king') {
+      const n = plays.filter((x) => kind(x) === 'pirate').length;
+      if (n) { pts += n * BONUS.pirateByKing; parts.push(`${n > 1 ? `${n}× ` : ''}Pirat +${n * BONUS.pirateByKing}`); }
+    }
+  }
+  return { pts, parts };
+}
+
 // Punkte einer Runde für einen Spieler
 export function roundPoints(bid, won, size) {
   if (bid === 0) return won === 0 ? 10 * size : -10 * size;
@@ -132,6 +171,7 @@ function deal(s, size) {
   s.starter = ((s.starter ?? -1) + 1) % s.players.length;
   s.bids = {};
   s.won = Object.fromEntries(seats.map((id) => [id, 0]));
+  s.bonus = Object.fromEntries(seats.map((id) => [id, 0]));
   s.trick = [];
   s.lastTrick = null;
   s.leader = s.players[s.starter].id;
@@ -146,9 +186,12 @@ function finishRound(s, events) {
   for (const p of s.players) {
     if (!s.seats.includes(p.id)) continue;
     const bid = s.bids[p.id], won = s.won[p.id] || 0;
-    const pts = roundPoints(bid, won, s.size);
-    row.cells[p.id] = { bid, won, pts };
-    parts.push(`${p.name} ${won}/${bid} → ${pts > 0 ? '+' : ''}${pts}`);
+    const base = roundPoints(bid, won, s.size);
+    // Sonderpunkte gibt es nur, wenn die Ansage genau stimmt – sonst verfallen sie.
+    const gathered = s.bonus[p.id] || 0;
+    const bonus = won === bid ? gathered : 0;
+    row.cells[p.id] = { bid, won, pts: base + bonus, base, bonus, lost: gathered - bonus };
+    parts.push(`${p.name} ${won}/${bid} → ${base > 0 ? '+' : ''}${base}${bonus ? ` +${bonus} Bonus` : ''}${gathered && !bonus ? ` (${gathered} Bonus verfallen)` : ''}`);
   }
   if (s.seats.includes(DUMMY)) row.dummy = s.won[DUMMY] || 0;
   s.sheet.push(row);
@@ -166,7 +209,7 @@ export function totals(s) {
 }
 
 // ---------- Zurück ----------
-const SNAP = ['hands', 'seats', 'phase', 'round', 'size', 'dealer', 'starter', 'bids', 'won', 'trick', 'leader', 'turn', 'lastTrick', 'sheet', 'nextSize', 'finished', 'game'];
+const SNAP = ['hands', 'seats', 'phase', 'round', 'size', 'dealer', 'starter', 'bids', 'won', 'bonus', 'trick', 'leader', 'turn', 'lastTrick', 'sheet', 'nextSize', 'finished', 'game'];
 function snapshot(s) {
   const o = {};
   for (const k of SNAP) o[k] = s[k];
@@ -292,7 +335,13 @@ function applyInner(s, deck, pid, a, events) {
       const who = a.who;
       if (!s.seats.includes(who)) throw fail('Diesen Platz gibt es nicht.');
       s.won[who] = (s.won[who] || 0) + 1;
-      s.lastTrick = { cards: s.trick, who };
+      const plays = s.trick.map((x) => ({ who: x.who, as: x.as, k: s.cards[x.cid] }));
+      const bon = trickBonus(plays, who);
+      if (bon.pts) {
+        s.bonus[who] = (s.bonus[who] || 0) + bon.pts;
+        log(s, `⭐ Bonus für ${seatName(s, who)}: ${bon.parts.join(', ')} = +${bon.pts}`);
+      }
+      s.lastTrick = { cards: s.trick, who, bonus: bon.pts, bonusParts: bon.parts };
       s.trick = [];
       s.leader = who;
       log(s, `🏴 Der Stich geht an ${seatName(s, who)}${who === DUMMY ? ' 🐮' : ''} (${s.won[who]} ${s.won[who] === 1 ? 'Stich' : 'Stiche'})`);
@@ -306,7 +355,7 @@ function applyInner(s, deck, pid, a, events) {
       s.game++;
       s.round = 0; s.sheet = []; s.phase = 'deal'; s.nextSize = 1; s.starter = -1;
       s.hands = Object.fromEntries(s.players.map((p) => [p.id, []]));
-      s.seats = []; s.trick = []; s.turn = null; s.bids = {}; s.won = {}; s.lastTrick = null; s.finished = false;
+      s.seats = []; s.trick = []; s.turn = null; s.bids = {}; s.won = {}; s.bonus = {}; s.lastTrick = null; s.finished = false;
       log(s, `${N} startet Spiel ${s.game}`);
       break;
     }
@@ -343,7 +392,7 @@ function applyInner(s, deck, pid, a, events) {
       delete s.hands[t.id];
       if (s.seats.includes(t.id)) {
         // laufende Runde abbrechen – sonst stimmt die Reihenfolge nicht mehr
-        s.seats = []; s.trick = []; s.turn = null; s.phase = 'deal'; s.bids = {}; s.won = {};
+        s.seats = []; s.trick = []; s.turn = null; s.phase = 'deal'; s.bids = {}; s.won = {}; s.bonus = {};
         for (const p of s.players) s.hands[p.id] = [];
         s.round = Math.max(0, s.round - 1);
         s.starter = Math.max(-1, Math.min(s.starter ?? -1, s.players.length - 1) - 1);
@@ -396,7 +445,8 @@ export function viewFor(s, deck, pid) {
     hand: (s.hands[pid] || []).map(card),
     trick: s.trick.map((x) => ({ who: x.who, as: x.as, ...card(x.cid) })),
     suggest: s.trick.length === s.seats.length && s.seats.length ? trickWinner(plays) : null,
-    lastTrick: s.lastTrick ? { who: s.lastTrick.who, cards: s.lastTrick.cards.map((x) => ({ who: x.who, as: x.as, ...card(x.cid) })) } : null,
+    bonus: s.bonus || {},
+    lastTrick: s.lastTrick ? { who: s.lastTrick.who, bonus: s.lastTrick.bonus || 0, bonusParts: s.lastTrick.bonusParts || [], cards: s.lastTrick.cards.map((x) => ({ who: x.who, as: x.as, ...card(x.cid) })) } : null,
     sheet: s.sheet,
     totals: totals(s),
     log: s.log.slice(-60),

@@ -1277,6 +1277,9 @@ body.pdragging .pmeld.fits { border-color: var(--accent); background: rgba(255, 
 .sname .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--pc); border: 2px solid #fff; }
 .sstats { display: flex; gap: 10px; font-size: 0.85rem; white-space: nowrap; }
 .sstats b { color: var(--accent); font-size: 1rem; }
+.sbonus { color: #ffd43b; font-weight: 800; font-size: 0.8rem; white-space: nowrap; }
+.stable .sbonus { display: block; font-size: 0.7rem; opacity: 0.95; }
+.stable .sbonus.lost { color: var(--ink-soft); text-decoration: line-through; }
 .sfan { display: flex; width: max-content; height: 32px; margin-bottom: 2px; padding-left: 12px; }
 .sfan .sk.smini { margin-left: -12px; }
 .sfan .sk.smini { --sw: 22px; border-width: 1.5px; border-radius: 3px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }

@@ -144,7 +144,7 @@ function renderTable() {
     return `<div class="sseat s-${p.side}${pl && !pl.connected ? ' off' : ''}${st.id === v.leader && v.phase !== 'deal' && !v.trick.length ? ' lead' : ''}" data-seat="${st.id}" style="left:${p.x}%;top:${p.y}%;--pc:${st.color}">
       ${backs}
       <div class="sname"><span class="dot"></span><b>${esc(st.name)}${st.id === v.me ? ' (du)' : ''}</b></div>
-      ${v.seats.length ? `<div class="sstats"><span>Ansage <b>${bid}</b></span><span>Stiche <b>${st.won}</b></span>${st.id !== v.me ? `<span class="muted">${st.count}🂠</span>` : ''}</div>` : ''}
+      ${v.seats.length ? `<div class="sstats"><span>Ansage <b>${bid}</b></span><span>Stiche <b>${st.won}</b></span>${(v.bonus && v.bonus[st.id]) ? `<span class="sbonus" title="Eingesammelte Sonderpunkte – zählen nur bei genau getroffener Ansage">⭐ ${v.bonus[st.id]}</span>` : ''}${st.id !== v.me ? `<span class="muted">${st.count}🂠</span>` : ''}</div>` : ''}
     </div>`;
   }).join('');
   // gespielte Karten liegen vor dem jeweiligen Platz
@@ -230,7 +230,9 @@ function renderBlock() {
   const rows = v.sheet.map((r) => `<tr><th>${r.round}<small>${r.size} K.</small></th>${ps.map((p) => {
     const c = r.cells[p.id];
     if (!c) return '<td class="muted">–</td>';
-    return `<td><span class="sbw">${c.won}/${c.bid}</span><b class="${c.pts >= 0 ? 'plus' : 'minus'}">${c.pts > 0 ? '+' : ''}${c.pts}</b></td>`;
+    const extra = c.bonus ? `<small class="sbonus" title="Sonderpunkte">+${c.bonus} ⭐</small>`
+      : c.lost ? `<small class="sbonus lost" title="Sonderpunkte verfallen – Ansage nicht getroffen">${c.lost} ⭐</small>` : '';
+    return `<td><span class="sbw">${c.won}/${c.bid}</span><b class="${c.pts >= 0 ? 'plus' : 'minus'}">${c.pts > 0 ? '+' : ''}${c.pts}</b>${extra}</td>`;
   }).join('')}${hasDummy ? `<td class="muted">${r.dummy ?? '–'}</td>` : ''}</tr>`).join('');
   el.innerHTML = `<details class="sblock-d"${v.phase === 'deal' && v.sheet.length ? ' open' : ''}><summary><b>Spielblock</b> <span class="muted">${ps.map((p) => `${esc(p.name)} ${v.totals[p.id] ?? 0}`).join(' · ')}</span></summary>
     <div class="sblock-scroll"><table class="stable">
@@ -238,7 +240,8 @@ function renderBlock() {
       <tbody>${rows || `<tr><td colspan="${ps.length + 1 + (hasDummy ? 1 : 0)}" class="muted">Noch keine Runde gespielt.</td></tr>`}</tbody>
       <tfoot><tr><th>Summe</th>${ps.map((p) => `<td><b>${v.totals[p.id] ?? 0}</b></td>`).join('')}${hasDummy ? '<td></td>' : ''}</tr></tfoot>
     </table></div>
-    <p class="muted small-text">Pro Feld: Stiche/Ansage und Punkte. Genau getroffen: 20 pro Stich · daneben: −10 pro Stich Abweichung · 0 geschafft: 10 × Kartenzahl, sonst −10 × Kartenzahl.</p></details>`;
+    <p class="muted small-text">Pro Feld: Stiche/Ansage und Punkte. Genau getroffen: 20 pro Stich · daneben: −10 pro Stich Abweichung · 0 geschafft: 10 × Kartenzahl, sonst −10 × Kartenzahl.<br>
+      ⭐ Sonderpunkte: 14 im Stich +10, schwarze 14 +20 · Pirat holt Meerjungfrau +20 · Meerjungfrau holt Kapitän +40 · Kapitän holt Pirat +30. Nur bei genau getroffener Ansage.</p></details>`;
 }
 
 // ---------- Bedienung ----------
@@ -276,6 +279,7 @@ function onAct(name, el) {
     case 'lastTrick': {
       const t = v.lastTrick;
       return modal(`<h2>Letzter Stich</h2><div class="modal-trick">${t.cards.map((c) => `<div class="mplay${c.who === t.who ? ' best' : ''}">${cardHtml(c)}<small>${esc(seatName(v, c.who))}</small></div>`).join('')}</div>
+        ${t.bonus ? `<p class="muted small-text">⭐ Sonderpunkte: ${t.bonusParts.map(esc).join(', ')} = +${t.bonus}</p>` : ''}
         <p class="muted">Ging an <b>${esc(seatName(v, t.who))}</b>.</p><div class="row end"><button class="btn primary" data-close>OK</button></div>`);
     }
   }
