@@ -35,9 +35,9 @@ export function listModal(title, items) {
   }));
 }
 
-export function confirmModal(title, text, ok) {
+export function confirmModal(title, text, ok, okLabel = 'OK', cancelLabel = 'Abbrechen') {
   modal(`<h2>${esc(title)}</h2><p class="muted">${esc(text)}</p>
-    <div class="row end"><button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" data-ok>OK</button></div>`,
+    <div class="row end"><button class="btn ghost" data-close>${esc(cancelLabel)}</button><button class="btn primary" data-ok>${esc(okLabel)}</button></div>`,
   (m) => { q('[data-ok]', m).onclick = () => { closeModal(); ok(); }; });
 }
 

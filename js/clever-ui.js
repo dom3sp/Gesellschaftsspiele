@@ -16,7 +16,9 @@ let extraMode = false; // +1 gewählt: nächster Würfel-Klick ist ein Extra-Wü
 
 export function onCleverEvent(ev) {
   if (ev.kind === 'roll') { anim.idx = new Set(ev.idx); anim.until = performance.now() + 850; }
-  if (ev.kind === 'win') toast(`🏆 ${ev.names.join(' & ')} ${ev.names.length > 1 ? 'gewinnen' : 'gewinnt'} mit ${ev.total} Punkten!`);
+  // Achtung: showEvent ruft ALLE Spiel-Handler auf – das 'win'-Ereignis der anderen
+  // Spiele hat kein ev.names. Ohne diese Pruefung bricht hier deren Siegeintrag ab.
+  if (ev.kind === 'win' && Array.isArray(ev.names)) toast(`🏆 ${ev.names.join(' & ')} ${ev.names.length > 1 ? 'gewinnen' : 'gewinnt'} mit ${ev.total} Punkten!`);
 }
 
 function skeleton() {

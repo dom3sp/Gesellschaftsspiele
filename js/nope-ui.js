@@ -257,6 +257,7 @@ function renderMe() {
       <button class="btn npshout" data-act="shout">Nö!</button>
       ${myTurn ? '<button class="btn" data-act="next">Zug beenden →</button>' : ''}
       ${hand.length > 1 ? '<button class="btn ghost small" data-act="sort">Sortieren</button>' : ''}
+      <button class="btn npwin" data-act="won">🏆 Gewonnen</button>
     </div>` : ''}`;
 }
 
@@ -319,8 +320,19 @@ function onAct(name, el) {
     case 'shout': return C.act({ type: 'shout', text: 'Nö!' });
     case 'next': return C.act({ type: 'next' });
     case 'sort': return sortHand();
+    case 'won': return claimWin();
     case 'pileMenu': return pileMenu();
   }
+}
+
+// „Gewonnen“: Rueckfrage, dann Sieg eintragen – danach steht die Leiste
+// fuer die naechste Runde wieder auf „Karten pro Spieler … Mischen & austeilen“.
+function claimWin() {
+  const { v } = info();
+  if (v.phase !== 'play') return toast('Gerade läuft keine Runde.');
+  confirmModal('Dein Gegner hat keine Karten mehr? Herzlichen Glückwunsch',
+    'Die Runde wird für dich als Sieg eingetragen. Danach wählt ihr wieder, wie viele Karten ausgeteilt werden.',
+    () => C.act({ type: 'win', pid: v.me }), 'Ja', 'Nein');
 }
 
 function pileMenu() {

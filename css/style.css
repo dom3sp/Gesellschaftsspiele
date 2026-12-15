@@ -1596,6 +1596,8 @@ button.sk.can:hover { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--a
   body.is-dragging .nphc:hover .nk { transform: none; }
 }
 .npacts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; margin-top: 12px; }
+.npwin { margin-left: auto; background: #2f9e44; border-color: #2f9e44; color: #fff; font-weight: 800; }
+.npwin:hover { background: #37b24d; border-color: #37b24d; }
 .npshout { background: #e03131; color: #fff; border-color: transparent; font-weight: 900; letter-spacing: 0.04em; }
 .npbar:empty { display: none; }
 .npbar { background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
